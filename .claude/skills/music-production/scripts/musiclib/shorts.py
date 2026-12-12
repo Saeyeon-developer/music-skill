@@ -67,6 +67,44 @@ def _voice(track, preset):
                 v['gate'] = .975 if i == 0 else .945
 
 
+def _pulse(track, clock):
+    """Accent only a plain, evenly repeated single note. Keep written inflections."""
+    perf = track['performance']['notes']
+    groups = defaultdict(list)
+    for note in track['notes']:
+        groups[round(note['on'], 6)].append(note)
+    run = []
+
+    def finish():
+        if len(run) < 4:
+            return
+        values = [perf[n['id']] for n in run]
+        if len({v['velocity'] for v in values}) != 1 or any(
+                'gate' in v or 'timing_ms' in v or n.get('articulation') for n,v in zip(run,values)):
+            return
+        for n, v in zip(run, values):
+            bar, beat = clock.split(n['on'])
+            beats, unit = clock.meter_of(bar)
+            # Group 6/8, 9/8 and 12/8 by dotted quarters.
+            pulse = 12/unit if unit == 8 and beats in (6,9,12) else 4/unit
+            step = round(beat/pulse, 5)
+            delta = 4 if step == 0 else (1 if step.is_integer() else -3)
+            v['velocity'] = max(1, min(127, v['velocity'] + delta))
+
+    for _, notes in sorted(groups.items()):
+        n = notes[0]
+        if run:
+            gap = n['on'] - run[-1]['on']
+            if (len(notes) > 1 or n['pitch'] != run[-1]['pitch'] or gap > 1.000001
+                    or n.get('phrase') != run[-1].get('phrase') or n['duration'] != run[-1]['duration']
+                    or (len(run) > 1 and abs(gap - (run[-1]['on'] - run[-2]['on'])) > 1e-6)):
+                finish()
+                run = []
+        if len(notes) == 1:
+            run.append(n)
+    finish()
+
+
 def apply(project, profiles=None, keep=None, seed=None):
     """Once per newly written score. Automatic expression never adds or deletes notes."""
     if (project.get('performance') or {}).get('version') != 2:
@@ -82,10 +120,13 @@ def apply(project, profiles=None, keep=None, seed=None):
             raise ValueError(f"Choose a profile for {t['id']} from {list(PROFILES)}")
         if any('in' in v for v in t['performance']['notes'].values()):
             raise ValueError('Already shaped. Start from authored notes and use only one expression pass.')
+    clock = Clock(project)
     for t in tracks:
         preset = selected[t['id']]
         if preset in ('keys', 'stabs') and not t.get('drums'):
             _voice(t, preset)
+        if preset in ('keys', 'stabs', 'guitar', 'mallet', 'bass', 'pizz') and not t.get('drums'):
+            _pulse(t, clock)
     return expression.apply(project, {k: PROFILES[p] for k, p in selected.items()},
                             seed=blocks.seed(project['title']) if seed is None else seed,
                             drift='time', keep=keep)
@@ -117,6 +158,19 @@ def shaker_bar(part, bar, pitch, velocity=72, phase=None):
         part.note(bar, 1 + i / 4, key, .20, velocity=max(1, min(127, v)))
 
 
+def _lines(track):
+    """Group notes separated by less than half a quarter-note beat."""
+    start = end = None
+    for n in sorted(track['notes'], key=lambda n: n['on']):
+        if end is None or n['on'] - end >= .5 - 1e-6:
+            if start is not None:
+                yield start, end
+            start = n['on']
+        end = max(end or 0, n['on'] + n['duration'])
+    if start is not None:
+        yield start, end
+
+
 def check(project):
     """Advisory only. Rhythm is compared on the written grid, before performance drift."""
     clock = Clock(project)
@@ -124,6 +178,12 @@ def check(project):
         if not t['notes'] or t['role'] == 'effect':
             continue
         ident = t['id']
+        if t['role'] in ('melody', 'countermelody') and not t.get('drums'):
+            for start, end in _lines(t):
+                first, last = clock.bar_index(start), clock.bar_index(end-1e-6)
+                if end - start >= clock.bar_beat(first+4) - clock.bar_beat(first) - 1e-6:
+                    yield (f'{ident} bars {first+1}-{last+1}: no half-beat rest in the written line. '
+                           'Consider a breath at a phrase ending if the line crowds the background.')
         bars = defaultdict(set)
         played = {n['id']: n for n in performed(t, clock)}
         chords = defaultdict(list)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / '.claude' / 'skills' / 'music-production' / 'scripts'))
-from musiclib import files, midi, model, render, shorts, starter
+from musiclib import files, midi, model, render, shorts, shorts_review, starter
 
 
 def deliver(source, output, *, loop=False):
@@ -22,12 +22,17 @@ def deliver(source, output, *, loop=False):
             raise ValueError('The score has an intro. Omit --loop to preserve it.')
         project.setdefault('loop', {'start_bar': 0})
     model.validate(project)
-    for hint in shorts.check(project):
+    clock = model.Clock(project)
+    print(f"Score: {project['clock']['bars']} bars | about {clock.end:.1f} s before tempo shaping "
+          f"+ {clock.tail:g} s render tail | {len(project['tracks'])} parts", flush=True)
+    hints = list(shorts.check(project))
+    for hint in hints:
         print('Shorts:', hint)
     output.mkdir(parents=True, exist_ok=False)
     score = output/'full.json'
     model.save_json(score, project, new=True)
-    report = render.render(score, output/'full', ROOT/'music-config.json')
+    # Share the project's verified takes with studio.py round and earlier deliveries.
+    report = render.render(score, output/'full', ROOT/'music-config.json', cache=output.parent/'cache')
     if report['status']!='TECHNICAL_PASS_AUDITION_PENDING' or not all(report['checks'].values()):
         raise ValueError('Full render checks failed. No candidate was published.')
     name = 'loop.wav' if 'loop' in project else 'master.wav'
@@ -37,6 +42,17 @@ def deliver(source, output, *, loop=False):
         expected = report['loop']['end_sample'] if 'loop' in project else report['master']['frames']
         if frames!=expected or rate!=48000 or wav.getsampwidth()!=3 or wav.getnchannels()!=2:
             raise ValueError('Unexpected delivery WAV format or duration')
+    review = shorts_review.review(project, output/'full', raw, report, hints)
+    model.save_json(output/'review.json',review,new=True)
+    print(f"Reused: {report['cache_hits']}/{report['stem_count']} takes, {report['stems_reused']} processed stems")
+    print(f"Mix: {review['integrated_lufs']:.1f} LUFS | {review['true_peak_dbtp']:.1f} dBTP | "
+          f"mono loss {review['mono']['loss_db']:.1f} dB | {output/'review.json'}")
+    for span in review['mono']['attention'][:5]:
+        print(f"Listen in mono at {span['start']:.2f}-{span['end']:.2f}s (loss up to {span['worst_loss_db']} dB)")
+    for ident, result in review['attacks'].items():
+        for hit in result['attention']:
+            print(f"Listen to {ident} {hit['keys']} at {hit['seconds']:.3f}s, bar {hit['bar']} "
+                  f"beat {hit['beat']} (+{hit['above_median_db']:.1f} dB vs similar hits)")
     filename = source.resolve().parent.name+'.wav'
     candidate = output/filename
     with raw.open('rb') as src, candidate.open('xb') as dst:

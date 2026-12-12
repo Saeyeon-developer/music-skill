@@ -100,7 +100,8 @@ vibes = song.part('vibes', 'melody', 'vcsl 0:11')
 - 새 악기는 이미 준비돼 있다. 복구할 때만 `.runtime/downloads`의 해당 ZIP을 `.runtime/sfz` 아래에 푼다. Meta는 `systems/instruments/`만, Gogodze는 WAV, SFZ, TXT와 LICENSE만, VCSL은 보관된 발췌본을 전부 사용한다. 각 ZIP의 최상위 폴더명은 유지한다. [prepare_acoustic.py](prepare_acoustic.py)를 프로젝트 Python으로 실행하면 기타의 줄별 매핑과 타악기 매핑을 만들고 업라이트의 Opus 음원을 FFmpeg로 PCM WAV로 변환한다. VCSL 발췌본은 해당 리비전의 원본 경로를 보존한 72개 WAV와 LICENSE로 구성했다.
 - [acoustic_check.py](acoustic_check.py)는 새 출력 폴더를 인수로 받아 Paper Kite를 렌더링한다. SFZ 악기 이름과 건반은 `studio.py instruments sfz`에서 확인한다.
 
-- 프로젝트 루트의 [비교 스크립트](sfz_compare.py)는 `.venv/Scripts/python.exe -B sfz_compare.py checks/another-take`처럼 새 폴더에 출력한다.
+- [편성 비교 스크립트](sfz_compare.py)는 내부 회귀 검사에 사용한다. 사용자에게 악기 후보를 들려줄 때는 같은 음높이·세기·길이의 단음에 동일한 청취 음량을 적용해 반주 없이 비교한다.
+- 쇼츠 제작 스킬을 갱신하면 악보와 연주 점검을 담당하는 `musiclib/shorts.py`와 믹스 청취 지점을 찾는 `musiclib/shorts_review.py`를 함께 보존한다.
 - `.claude/skills/music-production/scripts/`의 `studio.py`, `sfizz_host.py`, [sfizz_banks.json](.claude/skills/music-production/scripts/sfizz_banks.json) 및 `musiclib/`의 `native_sfz.py`, `builder.py`, `model.py`, `perform.py`, `piano.py`, `render.py`, `shorts.py`, `starter.py`가 로컬 변경이다. 스킬 업데이트 시 함께 보존한다.
 - `.runtime/downloads`에 보관한 원본 ZIP은 [매니페스트](.claude/skills/music-production/scripts/sfizz_banks.json)의 SHA-256으로 확인할 수 있다. 네 악기 ZIP의 최상위 폴더를 그대로 `.runtime/sfz/`에 풀고 sfizz의 `bin/Release/sfizz.dll`은 `.runtime/sfizz-1.2.3/` 아래에 둔다. 재생 전 뱅크와 DLL을 검사한다. 라이브러리를 바꿀 때는 새 파일의 출처, 매핑, 해시를 재검토한다.
 - 테스트하려면 PowerShell에서 다음을 실행한다.

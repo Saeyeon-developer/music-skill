@@ -12,12 +12,16 @@ metadata:
 
 ## 이 프로젝트의 음원 전달 규칙
 
+쇼츠 작업에는 이 규칙과 `SHORTS.md`를 아래 일반 제작 절차보다 우선 적용한다. `--shorts`로 만든 스크립트의 `_shorts.apply`가 5단계 연주 표현을 한 번 적용한다. 별도 `expression.apply` 호출은 추가하지 않는다. 7단계 초안 렌더링은 필요한 경우에만 진행한다. 곡 자료와 승인본은 유지한다.
+
 - 새 곡은 동일한 역할을 할 수 있는 설치된 SFZ를 먼저 검토하고, 고유 음색이나 주법이 필요한 경우 SoundFont를 쓴다. Osiris 피아노는 `sfz:osiris`, 나일론 기타는 `sfz:nylon` 또는 `sfz:finger`를 사용한다.
 - 새 곡의 일렉트릭 피아노는 `sfz:rhodes`(jRhodes3d Mono)를 우선한다. 우쿨렐레는 기본 SoundFont의 Ukulele(뱅크 8, 프로그램 24)를 사용한다. 비교한 FreePats 우쿨렐레는 녹음 잡음 때문에 제외했다.
 - 사용자가 확장을 다시 요청할 때까지 설치된 악기만 쓴다. 장르별 참고 자료에 `bass_sneaky`가 나오면 `sfz:meatbass`, `guitar_shiny`가 나오면 일렉 기타에 `sfz:emily`, 어쿠스틱 반주에 `sfz:steel`을 사용한다. SoundFont의 뱅크 번호나 연주 옵션은 SFZ에 복사하지 않는다.
 
 - 최종 음원은 한 곡에 WAV 한 개만 만든다. MP3, MP4, FLAC, OGG, 내레이션용 BGM, 간소화 버전 및 비교 클립을 자동 생성하지 않는다. MIDI, 스템, 악보, 믹스 설정은 작업 폴더에만 보존한다.
-- 검토 후 프로젝트 루트에서 `.venv/Scripts/python.exe shorts_mix.py projects/<곡명>/song.json projects/<곡명>/delivery-01`을 실행한다. 반복 재생용 곡에만 `--loop`를 사용한다. 버전마다 새 출력 폴더를 사용한다.
+- 쇼츠 길이는 연산량을 줄이기 위한 대략적인 기준이다. 사용자가 후편집에서 자르므로 60초 요청에 자연스럽게 65초가 되어도 된다. 정확한 길이를 명시하지 않은 한 템포를 조정하거나 잔향을 자르거나 초수 차이 때문에 재렌더링하지 않는다.
+- 프로젝트 루트의 `SHORTS.md`를 따른다. 반주와 선율에 빈자리를 계획하고 `studio.py review`로 악보를 먼저 점검한다. 음향 검토가 필요할 때만 `round`로 초안을 렌더링한다. 악기 비교를 들려줄 때는 반주 없는 단음으로 한정한다.
+- 검토 후 프로젝트 루트에서 `.venv/Scripts/python.exe shorts_mix.py projects/<곡명>/song.json projects/<곡명>/delivery-01`을 실행한다. 반복 재생용 곡에만 `--loop`를 사용한다. 버전마다 새 출력 폴더를 쓰고 같은 곡의 `cache/`를 공유한다. 내부 `review.json`에 표시된 마디에서 타격음과 모노 재생을 점검한다. 수치 경고만으로 의도한 강세를 없애지 않는다.
 - 실제 길이와 검사 결과를 확인하고 후보 WAV를 사용자에게 들려준다. 사용자가 해당 버전을 최종 승인하기 전에는 반드시 승인 대기로 남긴다. 기술 검사 통과, 단순한 호평, 작업 재개 지시 또는 무응답은 승인이 아니다.
 - 최종 승인 후에만 `.venv/Scripts/python.exe shorts_mix.py approve projects/<곡명>/delivery-01 --confirmed`를 실행한다. 사용자가 승인한 바로 그 버전만 이동한다. 같은 이름이 있으면 덮어쓰지 말고 새 이름을 정한다. 기존 컬렉션을 수정하거나 MIDI를 함께 옮기지 않는다.
 
