@@ -12,9 +12,9 @@ metadata:
 
 ## 이 프로젝트의 음원 전달 규칙
 
-- 기존 곡의 음원 지정은 유지한다. 새 곡은 동일한 역할을 할 수 있는 설치된 SFZ를 먼저 검토하고, 고유 음색이나 주법이 필요한 경우 SoundFont를 쓴다. Osiris 피아노는 `sfz:osiris`, 나일론 기타는 `sfz:nylon` 또는 `sfz:finger`를 사용한다.
+- 새 곡은 동일한 역할을 할 수 있는 설치된 SFZ를 먼저 검토하고, 고유 음색이나 주법이 필요한 경우 SoundFont를 쓴다. Osiris 피아노는 `sfz:osiris`, 나일론 기타는 `sfz:nylon` 또는 `sfz:finger`를 사용한다.
 - 새 곡의 일렉트릭 피아노는 `sfz:rhodes`(jRhodes3d Mono)를 우선한다. 우쿨렐레는 기본 SoundFont의 Ukulele(뱅크 8, 프로그램 24)를 사용한다. 비교한 FreePats 우쿨렐레는 녹음 잡음 때문에 제외했다.
-- 악기 추가는 기존 음원으로 대체할 수 없고 여러 곡에서 자주 쓸 필수 악기에 한정한다. 일괄 설치, 중복 음원 재설치 및 용량 절약을 위한 손실 변환은 하지 않는다. 미사용 샘플 정리를 먼저 하고 무손실 재인코딩은 최후의 수단으로 둔다.
+- 사용자가 확장을 다시 요청할 때까지 설치된 악기만 쓴다. 장르별 참고 자료에 `bass_sneaky`가 나오면 `sfz:meatbass`, `guitar_shiny`가 나오면 일렉 기타에 `sfz:emily`, 어쿠스틱 반주에 `sfz:steel`을 사용한다. SoundFont의 뱅크 번호나 연주 옵션은 SFZ에 복사하지 않는다.
 
 - 최종 음원은 한 곡에 WAV 한 개만 만든다. MP3, MP4, FLAC, OGG, 내레이션용 BGM, 간소화 버전 및 비교 클립을 자동 생성하지 않는다. MIDI, 스템, 악보, 믹스 설정은 작업 폴더에만 보존한다.
 - 검토 후 프로젝트 루트에서 `.venv/Scripts/python.exe shorts_mix.py projects/<곡명>/song.json projects/<곡명>/delivery-01`을 실행한다. 반복 재생용 곡에만 `--loop`를 사용한다. 버전마다 새 출력 폴더를 사용한다.

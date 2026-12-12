@@ -15,6 +15,8 @@ BUILD = sfz.RUNTIME/'build'
 RETIRED = {
     'piano_osiris': ('piano_osiris-b10.sf2','osiris'),
     'iowa_guitar': ('iowa_guitar-b8.sf2','nylon'),
+    'bass_sneaky': ('bass_sneaky-b1.sf2','meatbass'),
+    'guitar_shiny': ('guitar_shiny-b1.sf2','emily'),
 }
 AUDIO = {'.wav','.ogg','.flac'}
 

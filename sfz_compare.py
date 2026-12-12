@@ -14,8 +14,8 @@ CONFIG = ROOT / 'music-config.json'
 # Tuple order is baseline, SFZ. The paired patches share these pitches.
 PAIRS = {
     'keys': ('vcsl 0:0', 'osiris'),
-    'guitar': ('guitar_shiny 0:25', 'emily'),
-    'bass': ('bass_sneaky 0:32', 'meatbass'),
+    'guitar': ('default 0:26', 'emily'),
+    'bass': ('default 0:32', 'meatbass'),
     'brushes': ('default 128:40', 'swirly'),
 }
 
