@@ -2,7 +2,7 @@
 
 ## 새 곡을 바로 시작할 때
 
-[Paper Kite 16초 루프](checks/paper-kite/full/loop.wav)는 앞 8초에 손으로 뜯는 나일론 기타, 뒤 8초에 업라이트 피아노와 스틸 기타를 배치했다. [악보 작성 예시](acoustic_check.py)와 [악기별 WAV](checks/paper-kite/full/stems/)도 함께 확인할 수 있다.
+[악보 작성 예시](acoustic_check.py)에서는 첫 8초에 손으로 뜯는 나일론 기타, 뒤 8초에 업라이트 피아노와 스틸 기타를 배치했다.
 
 | ID | 먼저 시도할 용도 | 연주 범위와 설정 |
 |---|---|---|
@@ -16,14 +16,6 @@
 세 기타는 보통 코드로 쓴다. 한 번에 누르는 음은 저음부터 서로 다른 줄에 배치한 후 스트로크한다. 음역이 겹쳐 여섯 줄에 배치할 수 없으면 코드를 펼치거나 전위한다. 이 처리는 손의 전체 자세까지 검증하지는 않는다. 내부 줄 번호와 프렛은 WAV 합성에만 쓰며 MIDI에는 원래 음높이를 남긴다.
 
 작은 셰이커는 `--part 'shaker drums sfz:handperc'`로 만들고 임시 음을 지운 뒤 `_shorts.shaker_bar(shaker, bar, pitch=70, velocity=60)`처럼 쓴다. 70, 72, 74 또는 55에서 시작하면 아래와 위 방향을 교대로 쓴다. 첫 믹스에서 타악기는 낮게 두었다. 봉고를 중심으로 쓸 때는 별도 트랙으로 분리해 볼륨을 올린다.
-
-## 먼저 들어 보기
-
-[Window Seat 비교 MP3](checks/window-seat/A-B.mp3)에서 처음 16초는 기존 SoundFont, 16.8초부터는 SFZ다. [기존 WAV](checks/window-seat/A.wav)와 [SFZ WAV](checks/window-seat/B.wav)는 같은 지점부터 반복할 수 있다. [기존 개별 악기](checks/window-seat/A/stems/)와 [새 개별 악기](checks/window-seat/B/stems/)도 남겼다.
-
-작곡 데이터의 음표 174개와 연주 MIDI의 시작, 종료, 음높이, 강약이 두 버전에서 일치한다. 두 버전 모두 피아노 페달 전환 8회, 기타 스트로크 19회가 적용됐다. 악기별 믹스 설정도 동일하다. 이 비교에는 음원과 재생 엔진 변화가 모두 포함된다. 새 피아노는 세 마이크 중 B를 중심으로 섞었다. 재생할 때는 기타의 손을 뗄 때 나는 소리, 베이스가 짧게 이어지는 곳, 피아노 음이 남는 길이와 브러시의 강세를 확인한다.
-
-악기별 비교는 [피아노](checks/window-seat/instruments/keys.wav), [기타](checks/window-seat/instruments/guitar.wav), [더블베이스](checks/window-seat/instruments/bass.wav), [브러시 드럼](checks/window-seat/instruments/brushes.wav)에서 들을 수 있다. 각각 기존 8초, 무음 0.8초, 새 음원 8초 순서다. 같은 악기의 두 구간은 체감 음량을 맞췄으므로 실제 믹스에서 악기 간 음량 비율은 전체 비교로 확인한다.
 
 ## 악기 선택
 

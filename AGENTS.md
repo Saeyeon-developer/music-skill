@@ -9,5 +9,6 @@
 - 드럼은 브러시 `sfz:swirly` 또는 스틱 `sfz:gogodze`, 작은 셰이커는 `sfz:handperc`의 `_shorts.shaker_bar(shaker, bar, pitch=70)`을 우선 검토한다. 강한 타격음은 뒤로 두고 관악기는 요청이나 편곡상 필요가 있을 때만 사용한다. SFZ와 기존 SoundFont를 섞어도 된다.
 - 생성된 `compose.py`의 `_shorts.apply`가 연주 표현을 한 번 적용한다. `expression.apply`를 따로 추가하지 않는다. 파트별 프로필과 셰이커의 실제 키를 확인한다.
 - 멜로디가 쉬는 자리와 4~8마디마다 바뀌는 반주 요소를 계획한다. 반복 경고를 검토하되 장르나 영상에 필요한 고정 박자는 유지한다. 내레이션이 있으면 말 사이에 멜로디가 응답하도록 쓴다.
-- 원곡 검토와 수정 후 `shorts_mix.py`로 최종 믹스를 출력한다. 루프와 간소화 버전은 편곡에 맞춰 선택한다. 길이는 실제 전달할 WAV로 확인한다.
+- 원곡 검토와 수정 후 `shorts_mix.py`로 최종 믹스를 출력한다. 후보 WAV 한 개만 전달하며 실제 길이를 확인한다. 내레이션용 버전이나 다른 인코딩은 만들지 않는다.
+- 사용자에게 해당 WAV의 최종 승인을 받은 뒤에만 `shorts_mix.py approve projects/<곡명>/<출력폴더> --confirmed`로 이동한다. 승인 전에는 `bgm-collection/`에 넣지 않는다.
 - 작곡 스크립트, 악보 JSON, 연주 MIDI, 믹스 설정과 스템을 곡 폴더에 보존한다. 기존 `bgm-collection` 파일은 덮어쓰지 않는다.

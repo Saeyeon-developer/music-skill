@@ -2,16 +2,7 @@
 
 새 소편성 곡은 [SFZ 악기 선택과 비교](SFZ.md)를 먼저 참고한다. 아래 예시는 기존 SoundFont도 계속 사용하는 경우다.
 
-어쿠스틱 편성은 `sfz:finger` 선율, `sfz:steel` 반주, `sfz:meta_piano` 업라이트 중에서 시작한다. 스틱 드럼은 `sfz:gogodze`, 셰이커는 `sfz:handperc`를 쓴다. 이때 `_shorts.shaker_bar(shaker, bar, pitch=70)`은 70과 71을 교대로 친다. [16초 예시](checks/paper-kite/full/loop.wav)
-
-## 연주 차이 확인
-
-[비교 MP3](checks/shorts-ab/A-B.mp3)는 같은 8마디를 A, 0.8초 간격, B 순서로 재생한다. [A](checks/shorts-ab/A.wav)와 [B](checks/shorts-ab/B.wav)는 각각 16초짜리 루프다.
-
-- A는 기본 엔진의 연주 처리와 규칙적인 반주를 사용했다. 이전 7곡을 복원한 파일은 아니다.
-- B는 같은 피아노, 마림바, 베이스, 셰이커, 카혼에 쇼츠 연주 프로필을 적용했다. 피아노의 가장 높은 음과 안쪽 음의 강약을 나누고, 반주 코드 4회와 셰이커 8회를 쉬었다. 4마디와 8마디 끝을 비교하기 좋다.
-- 두 버전의 박자, 화성, 멜로디 음표, 샘플, 믹서 설정은 같다. 연주와 편곡을 함께 비교하는 예시다. 악기 샘플을 비교할 때는 B의 JSON을 복사해 한 파트의 음원만 교체하고 음량을 맞춘다.
-- 다시 만들 때는 새 폴더로 출력한다. `.venv/Scripts/python.exe shorts_ab.py checks/ab-02`
+어쿠스틱 편성은 `sfz:finger` 선율, `sfz:steel` 반주, `sfz:meta_piano` 업라이트 중에서 시작한다. 스틱 드럼은 `sfz:gogodze`, 셰이커는 `sfz:handperc`를 쓴다. 이때 `_shorts.shaker_bar(shaker, bar, pitch=70)`은 70과 71을 교대로 친다.
 
 ## 다음 곡을 시작할 때
 
@@ -50,23 +41,23 @@ if ($LASTEXITCODE -ne 0) { throw '악보 오류를 확인하세요.' }
 & $py $studio round "$cue/song.json" --config music-config.json --output "$cue/r1"
 ```
 
-검토와 수정을 마친 뒤 새 출력 폴더를 지정한다. `--light-without` 다음에는 실제로 뺄 파트 ID를 적는다.
+## 청취와 승인
+
+수정이 끝나면 새 출력 폴더를 지정한다. 일반 곡은 아래처럼 실행한다. 처음과 끝이 이어지는 편곡이면 `--loop`를 붙인다. 악보에 루프가 있으면 그대로 적용한다.
 
 ```powershell
-& $py shorts_mix.py "$cue/song.json" "$cue/delivery-01" --loop --light-without shaker
+& $py shorts_mix.py "$cue/song.json" "$cue/delivery-01"
 ```
 
-| 파일 | 용도 |
-|---|---|
-| `full/master.wav` | 원래 악보의 믹스와 잔향 포함 |
-| `narration/master.wav` | 멜로디 6dB, 보조 멜로디 8dB, 악센트와 효과 4dB를 믹서에서 낮춤 |
-| `light/master.wav` | 선택한 파트를 뺀 버전. `--light-without`을 쓸 때만 생성 |
-| 각 폴더의 `loop.wav` | 마지막 잔향을 시작으로 돌린 루프. `--loop` 또는 악보의 루프 설정이 필요 |
-| 각 폴더의 `composition.mid`, `effective.json`, `stems/` | 연주가 반영된 MIDI, 적용 내역, 악기별 오디오. `score.mid`는 세기가 80으로 통일된 악보용 |
+- 최상위 후보 WAV 한 개만 사용자가 듣도록 전달한다. 60초 루프는 48kHz 기준 2,880,000 프레임이다. 잔향을 포함하는 일반 곡은 실제 후보 길이를 확인한다.
+- `full/`의 마스터와 스템, MIDI, 믹스 정보는 수정용이다. MP3, MP4, OGG, FLAC과 내레이션용 버전은 생성하지 않는다.
+- `approval.json`에 파일명과 SHA-256, 길이, 승인 대기 상태를 보관한다. 수정 요청이 있으면 새 번호로 출력하고 해당 WAV를 다시 들려준다. 사용자가 특정 버전을 최종 승인했을 때만 그 폴더에 대해 아래 명령을 실행한다.
 
-내레이션 버전의 기본 목표는 -19 LUFS이며 원곡의 목표보다 크게 설정하지 않는다. `--bed-lufs -21` 등으로 조정한다. 실제 대사에 반응하는 자동 덕킹은 영상 편집 단계에서 적용한다. 악기 하나만 있는 곡은 마스터 음량을 맞추면서 파트 간 상대 음량 조절 효과가 사라진다.
+```powershell
+& $py shorts_mix.py approve "$cue/delivery-01" --confirmed
+```
 
-루프는 마지막 화음과 첫 화음이 자연스럽게 이어지도록 작곡한 곡에 사용한다. 120 BPM, 4/4 기준 8마디는 16초, 15마디는 30초, 30마디는 60초다. 일반 마스터에는 잔향 시간이 추가되며 루프 설정은 엔진의 자동 템포 변화를 제한한다. 15초는 128 BPM에 8마디로 맞출 수 있다. 15초와 30초 버전은 마무리를 따로 편곡한다.
+승인된 WAV만 `bgm-collection/`으로 이동한다. 파일 내용이 변경됐거나 컬렉션에 같은 이름이 있으면 중단한다. 기술 검사 통과나 사용자의 단순 호평은 승인으로 취급하지 않는다.
 
 ### 재검증
 

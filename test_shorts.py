@@ -4,6 +4,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from copy import deepcopy
 from pathlib import Path
 
@@ -78,19 +79,34 @@ class ShortsTests(unittest.TestCase):
             self.assertFalse(any('shaker bars' in x or 'uniform chords' in x for x in shorts.check(p)))
             self.assertEqual(len(p['tracks'][-1]['notes']), beats*32-8)
 
-    def test_versions(self):
-        p = fixture()
-        shorts.apply(p)
-        before = deepcopy(p)
-        v = mix.versions(p, loop=True, light_without=['shaker'])
-        self.assertEqual(p, before)
-        self.assertEqual(v['narration']['mix']['target_lufs'], -19)
-        self.assertEqual(v['narration']['tracks'][2]['mix']['level_dbfs'], -30)
-        self.assertEqual(v['full']['tracks'][2]['mix']['level_dbfs'], -24)
-        self.assertEqual(len(v['light']['tracks']), 3)
-        self.assertEqual(v['full']['loop']['start_bar'], 0)
-        with self.assertRaises(ValueError):
-            mix.versions(p, light_without=['typo'])
+    def test_approval(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mix,'ROOT',Path(tmp)):
+            out=Path(tmp)/'projects'/'test'/'delivery'
+            out.mkdir(parents=True)
+            src=out/'test.wav'
+            src.write_bytes(b'original')
+            rec=out/'approval.json'
+            model.save_json(rec,dict(status='pending',filename=src.name,sha256=model.file_hash(src)))
+            with self.assertRaises(ValueError):
+                mix.approve(out)
+            src.write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                mix.approve(out,confirmed=True)
+            src.write_bytes(b'original')
+            dst=Path(tmp)/'bgm-collection'/'test.wav'
+            dst.parent.mkdir()
+            dst.write_bytes(b'other')
+            with self.assertRaises(FileExistsError):
+                mix.approve(out,confirmed=True)
+            self.assertEqual(dst.read_bytes(),b'other')
+            self.assertTrue(src.exists())
+            dst.rename(dst.with_name('earlier.wav'))
+            self.assertEqual(mix.approve(out,confirmed=True),dst)
+            self.assertEqual(dst.read_bytes(),b'original')
+            self.assertFalse(src.exists())
+            self.assertEqual(files.read_json(rec)['status'],'approved')
+            with self.assertRaises(ValueError):
+                mix.approve(out,confirmed=True)
 
     def test_start(self):
         for enabled in (True, False):
@@ -116,20 +132,23 @@ class ShortsTests(unittest.TestCase):
             shorts.apply(p)
             model.save_json(source, p, new=True)
             out = path/'delivery'
-            mix.deliver(source, out, loop=True, light_without=['shaker'])
+            candidate=mix.deliver(source,out,loop=True)
+            self.assertEqual(list(out.glob('*.wav')),[candidate])
+            self.assertEqual(files.read_json(out/'approval.json')['status'],'pending')
+            self.assertFalse((out/'narration').exists())
+            self.assertFalse([f for f in out.rglob('*') if f.suffix in {'.ogg','.mp3','.flac','.mp4'}])
             self.assertEqual(model.load_project(source), p)
-            for name in ('full', 'narration', 'light'):
-                folder = out/name
-                report = files.read_json(folder/'report.json')
-                self.assertTrue(all(report['checks'].values()))
-                self.assertTrue((folder/'loop.wav').is_file())
-                self.assertTrue((folder/'effective.json').is_file())
-                self.assertEqual(report['loop']['length_samples'], 16 * 48000)
-                self.assertEqual(report['master']['clipped_samples'], 0)
-                target = -19 if name == 'narration' else -14
-                self.assertAlmostEqual(report['master']['integrated_lufs'], target, delta=.3)
-                track = midi.read_own(folder/'composition.mid')['tracks'][1]['notes']
-                self.assertGreater(len({n['velocity'] for n in track}), 1)
+            folder=out/'full'
+            report = files.read_json(folder/'report.json')
+            self.assertTrue(all(report['checks'].values()))
+            self.assertTrue((folder/'loop.wav').is_file())
+            self.assertTrue((folder/'effective.json').is_file())
+            self.assertEqual(report['loop']['length_samples'], 16 * 48000)
+            self.assertEqual(report['master']['clipped_samples'], 0)
+            target = -14
+            self.assertAlmostEqual(report['master']['integrated_lufs'], target, delta=.3)
+            track = midi.read_own(folder/'composition.mid')['tracks'][1]['notes']
+            self.assertGreater(len({n['velocity'] for n in track}), 1)
             with self.assertRaises(FileExistsError):
                 mix.deliver(source, out)
 

@@ -14,9 +14,7 @@ chain does not render the same to the sample each time it runs (surgefx.repeat),
 under the part's audio into it and the chain, so that the speaker stem, the headphone version and a later render that
 processes the part again for another reason (a pan) play one take (surgefx.apply).
 
-A draft (`draft=True`) is the same audio, stems, buses and returns as a full render, for revising: it leaves out what
-only delivery needs, master.flac, the MP3's decoded-loudness check and a game loop's Ogg copies and layers, as REAPER's
-dry-run render processes everything but writes no output files (REAPER 6.30)."""
+The local studio renders WAV audio only. Drafts omit loop layers and defer tail failures."""
 import ast
 import contextlib
 import errno
@@ -382,7 +380,7 @@ def earlier_delivery(report):
     if not isinstance(report,dict) or report.get('draft') is not False or 'failed' in report or not isinstance(report.get('checks'),dict):return []
     loop=report.get('loop') if isinstance(report.get('loop'),dict) else {}
     listed=lambda files,kind:isinstance(files,dict) and kind in files
-    names=['master.flac']+(['loop.ogg'] if listed(loop.get('files'),'ogg') else [])
+    names=([] if report.get('audio_format')=='wav' else ['master.flac'])+(['loop.ogg'] if listed(loop.get('files'),'ogg') else [])
     parts=loop['layers'].get('parts') if isinstance(loop.get('layers'),dict) else None
     for lid,layer in (parts.items() if isinstance(parts,dict) else ()):
         if not (isinstance(lid,str) and re.fullmatch(r'[a-z][a-z0-9_]{0,47}',lid) and isinstance(layer,dict)):continue   # (a layer's id, as validate takes it)
@@ -858,45 +856,12 @@ def _render(project_file,output,config_file,cache,resume,jobs,draft,claim,quiet,
     heard=None
     if ears.wanted(p):
         heard=ears.deliver(p,clock,cfg,output,frames)
-        audio.ffmpeg(cfg,['-i',output/'headphones.wav','-c:a','libmp3lame','-b:a','256k',output/'headphones.mp3'],output/'logs','mp3_headphones')
         lap('headphones')
-    # The files made from the master do not depend on each other and are made at once: the MP3 (and in a full bus
-    # render the check that it decodes to the master's loudness), master.flac and a game loop.
-    def preview():
-        if draft:
-            audio.ffmpeg(cfg,['-i',master,'-c:a','libmp3lame','-b:a','256k',output/'preview.mp3'],output/'logs','mp3')
-            return None
-        from . import mixbus   # (the room chain does not import it before)
-        return mixbus.deliver_mp3(cfg,master,output,after['integrated_lufs'],tp_max)   # 0.12, B3.6: staged, measured, lower while over
-    def lossless():
-        audio.ffmpeg(cfg,['-i',master,'-c:a','flac',output/'master.flac'],output/'logs','flac')
-    def looping():
+    # Do not encode extra delivery formats, including during revision rounds.
+    looped = None
+    if 'loop' in p:
         from . import loop
-        return loop.deliver(p,clock,cfg,output,mastering,draft)
-    # They share a stop (audio.cancel_scope), as the parts do: Ctrl+C, or one of them failing, stops the programs the
-    # others run, and the render ends on the first failure without waiting for them (they ran to their end, and a
-    # failure was seen only once the outputs before it had ended; found by GPT Pro's fifth review and its selfcheck).
-    stop_outputs=threading.Event();output_failure=[];output_lock=threading.Lock()
-    def scoped(make):
-        def run():
-            try:
-                with audio.cancel_scope(stop_outputs):return make()
-            except BaseException as e:
-                with output_lock:
-                    if not output_failure and not isinstance(e,audio.Cancelled):output_failure.append(e)
-                stop_outputs.set()
-                raise
-        return run
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        made=[pool.submit(scoped(preview))]+([] if draft else [pool.submit(scoped(lossless))])+([pool.submit(scoped(looping))] if 'loop' in p else [])
-        try:wait(made,return_when=FIRST_EXCEPTION)
-        except BaseException:
-            stop_outputs.set()
-            for f in made:f.cancel()
-            raise
-    if output_failure:raise output_failure[0]
-    results=[f.result() for f in made]
-    mp3,looped=results[0],(results[-1] if 'loop' in p else None)
+        looped = loop.deliver(p,clock,cfg,output,mastering,draft)
     from .measure import release
     release()  # the measuring is done: the K-weighting responses kept for it are let go
     lap('outputs')
@@ -908,19 +873,14 @@ def _render(project_file,output,config_file,cache,resume,jobs,draft,claim,quiet,
         active=[t['id'] for t in p['tracks'] if any(clock.bar_beat(s['start_bar'])<=n['on']<clock.bar_beat(s['start_bar']+s['bars']) for n in t['notes'])]
         sections.append({**s,'start_seconds':round(start,3),'end_seconds':round(end,3),'rms_dbfs':round(20*math.log10(max(1e-12,audio.rms(a))),3),'side_mid_db':round(20*math.log10(max(1e-12,audio.rms(side)/max(audio.rms(mid),1e-12))),3),'active_tracks':active})
     checks={'finite':bool(np.isfinite(data).all()),'no_clipping':after['clipped_samples']==0,'true_peak_ceiling':after['true_peak_dbtp']<=tp_max,'duration_exact':after['frames']==frames,'stereo_48k_24bit':after['channels']==2 and after['sample_rate']==48000 and after['bits']==24,'tail_quiet':float(np.max(np.abs(data[-2400:])))<.001,'midi_note_count':note_count==expected,'midi_no_stuck_notes':True,'dependency_hashes_verified':True}
-    # the decoded loudness: a check of the bus chain's as in 0.11; said, not failed, for the room chain, which 0.11 did not
-    # check (an MP3 of very bright material loses its top above 16 kHz: 0.7 LU from white noise in 0.12's tests)
-    if mp3 and chain_name=='bus':checks['mp3_loudness_matches_master']=mp3['matches']
     if buses:checks['buses_and_returns_add_up_to_premix']=buses['adds_up_to_premix']
     if looped:checks.update(looped.pop('checks'))
     lap('sections_and_checks')
     passed,needs=delivered(checks,draft,tail_fails)
-    if mp3 and not mp3.get('ceiling_met',True):needs=needs+['mp3_true_peak_ceiling']   # said, not failed (0.12, B3.6)
-    if mp3 and chain_name!='bus' and not mp3.get('matches',True):needs=needs+['mp3_loudness']
-    report={'status':('DRAFT_PASS' if draft else 'TECHNICAL_PASS_AUDITION_PENDING') if passed else 'FAIL','title':p['title'],'version':p.get('version'),'draft':draft,'runtime_seconds':round(time.monotonic()-started,2),'stage_seconds':stages,'process_seconds':process_seconds(output/'logs'),'jobs':jobs,'project_sha256':project_key,'renderer_sha256':code_hash,'validation':validate(authored),**({'performance':said} if said else {}),'checks':checks,'chain':chain_name,'premaster':before,'master':after,'sections':sections,'mastering':mastering,'buses':buses,'mp3':mp3,'cache_hits':sum(r['cache_hit'] for r in receipts),'stems_reused':sum(r['stem_reused'] for r in receipts),'stem_count':len(receipts),'direct_audio_listening_performed':False,'perceptual_quality':'Not certified by numeric checks; user audition pending','dependencies':{**{k:{x:v for x,v in cfg[k].items() if x!='path'} for k in ('fluidsynth','ffmpeg')},'soundfonts':{n:{x:v for x,v in f.items() if x!='path'} for n,f in used_fonts.items()},**({'character_banks':{tid:{k:d[k] for k in ('key','sha256','derived_from','reads') if k in d} for tid,d in derived.items()}} if derived else {})}}
+    report={'status':('DRAFT_PASS' if draft else 'TECHNICAL_PASS_AUDITION_PENDING') if passed else 'FAIL','title':p['title'],'version':p.get('version'),'draft':draft,'runtime_seconds':round(time.monotonic()-started,2),'stage_seconds':stages,'process_seconds':process_seconds(output/'logs'),'jobs':jobs,'project_sha256':project_key,'renderer_sha256':code_hash,'validation':validate(authored),**({'performance':said} if said else {}),'checks':checks,'chain':chain_name,'premaster':before,'master':after,'sections':sections,'mastering':mastering,'buses':buses,'mp3':None,'audio_format':'wav','cache_hits':sum(r['cache_hit'] for r in receipts),'stems_reused':sum(r['stem_reused'] for r in receipts),'stem_count':len(receipts),'direct_audio_listening_performed':False,'perceptual_quality':'Not certified by numeric checks; user audition pending','dependencies':{**{k:{x:v for x,v in cfg[k].items() if x!='path'} for k in ('fluidsynth','ffmpeg')},'soundfonts':{n:{x:v for x,v in f.items() if x!='path'} for n,f in used_fonts.items()},**({'character_banks':{tid:{k:d[k] for k in ('key','sha256','derived_from','reads') if k in d} for tid,d in derived.items()}} if derived else {})}}
     if draft:
         # The same audio as a full render; what only delivery needs is left out. Deliver a full render.
-        report['left_out']=['master.flac','the check that preview.mp3 decodes to the master\'s loudness under its ceiling']+(['loop.ogg and the loop layers'] if 'loop' in p else [])
+        report['left_out']=['loop layers'] if p.get('loop',{}).get('layers') else []
         # A draft taken up in a full render's folder: that render's files of this kind are of an earlier master, in a
         # folder whose report now says they are left out.  They are the folder's own (the resume was let in on that),
         # so they go, and the report says which; a full render makes them again.

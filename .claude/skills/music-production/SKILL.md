@@ -10,10 +10,17 @@ metadata:
 
 # Music production
 
+## 이 프로젝트의 음원 전달 규칙
+
+- 최종 음원은 한 곡에 WAV 한 개만 만든다. MP3, MP4, FLAC, OGG, 내레이션용 BGM, 간소화 버전 및 비교 클립을 자동 생성하지 않는다. MIDI, 스템, 악보, 믹스 설정은 작업 폴더에만 보존한다.
+- 검토 후 프로젝트 루트에서 `.venv/Scripts/python.exe shorts_mix.py projects/<곡명>/song.json projects/<곡명>/delivery-01`을 실행한다. 반복 재생용 곡에만 `--loop`를 사용한다. 버전마다 새 출력 폴더를 사용한다.
+- 실제 길이와 검사 결과를 확인하고 후보 WAV를 사용자에게 들려준다. 사용자가 해당 버전을 최종 승인하기 전에는 반드시 승인 대기로 남긴다. 기술 검사 통과, 단순한 호평, 작업 재개 지시 또는 무응답은 승인이 아니다.
+- 최종 승인 후에만 `.venv/Scripts/python.exe shorts_mix.py approve projects/<곡명>/delivery-01 --confirmed`를 실행한다. 사용자가 승인한 바로 그 버전만 이동한다. 같은 이름이 있으면 덮어쓰지 말고 새 이름을 정한다. 기존 컬렉션을 수정하거나 MIDI를 함께 옮기지 않는다.
+
 The music is written, not generated. You decide every note, chord, velocity and placement; the scripts validate the project, question the score, perform it, render it on sampled instruments, mix and master it, and measure the result. A clean render shows the pipeline worked, not that the music does. Listening decides that.
 
 What it does and does not do (say so when it matters to the request):
-- **Does**: complete instrumental pieces up to 30 minutes and 64 parts, in one meter or meters changing by bar (`clock.meters`), with a tempo map; sampled instruments, subtractive and FM synthesizers, Surge XT with its 3,008 patches (optional, installed by default), drum machines, an additive synth voice and noise transitions; player-like timing and dynamics, swing, staggered chords, legato and pitch bends; production tools (sidechain ducking, tempo-synced delay, filter sweeps, saturation, gates, tape wobble, vinyl noise); Surge XT's own effects and the 75 Airwindows algorithms inside them, on any part (with Surge XT Effects, installed with Surge XT); MIDI, processed stems, a mixed and mastered WAV, FLAC and MP3.
+- **Does**: complete instrumental pieces up to 30 minutes and 64 parts, in one meter or meters changing by bar (`clock.meters`), with a tempo map; sampled instruments, subtractive and FM synthesizers, Surge XT with its 3,008 patches (optional, installed by default), drum machines, an additive synth voice and noise transitions; player-like timing and dynamics, swing, staggered chords, legato and pitch bends; production tools (sidechain ducking, tempo-synced delay, filter sweeps, saturation, gates, tape wobble, vinyl noise); Surge XT's own effects and the 75 Airwindows algorithms inside them, on any part (with Surge XT Effects, installed with Surge XT); MIDI, processed stems, a mixed and mastered WAV.
 - **Does not**: sing or set lyrics, host your own VST plugins (only Surge XT and Surge XT Effects run: the release the setup pins, or your own install of them where it pins none for your system or you point it to one), invent articulations a sample bank does not contain, or judge musical quality from numbers.
 
 ## What must hold
@@ -66,11 +73,8 @@ Ten steps, in order. Copy the checklist into the project's notes and tick it off
   - Answer each question with a change (a prepared tension, a loop that now moves, a fix) or with a decision: a paragraph of `decisions.md` beside the script (`song.decisions_from('decisions.md')` reads it) that begins with the question's identifier and `: ` answers it, and it is not asked again ([schema.md](references/schema.md)).
   - Section levels, spectrum, tonal balance, stereo and lead presence are explained or fixed; a part's level in the mix is its `level_dbfs`, not its velocities.
   - If the comparison shows a change you did not intend, find out why first. One cause at a time, then a full-form pass; `studio.py profile` shows whether density, register, repetition and the melody's phrases follow the plan section by section.
-- [ ] **8. Listen.** The user heard the full piece. A round's `--clip <file>.mp3` gives them its change old then new at equal loudness (`studio.py compare --clip` does it for any two renders).
-- [ ] **9. Deliver.** A full render (`studio.py render`, without `--draft`) completes with every check passed (its status, `TECHNICAL_PASS_AUDITION_PENDING`, says so and leaves the listening to the user).
-  - Hand over the master, FLAC, MP3, MIDI, stems (and `returns/` for a remix) and the project, and for a game loop `loop.wav`/`loop.ogg` with the loop points; the measured checks; what changed and what is still open. A credit only where a bank the user added asks for one (the banks the setup installs ask nothing of the music).
-  - Say where they are: the absolute path of the piece's folder and of the files handed over. Where that folder is a session's temporary or scratch workspace, which goes when the session does, say so and put the deliverables in a folder the user keeps (ask which, if none was named); where the client opens only files inside the session's own folders, hand them over there.
-  - To show the piece, `studio.py video` makes a scrolling piano roll under the master ([commands.md](references/commands.md#showing-the-piece-video-and-still)).
+- [ ] **8. Listen.** Run the full WAV render with shorts_mix.py as specified above. Present the single candidate and wait for explicit human approval of that version.
+- [ ] **9. Deliver.** After approval, move the verified WAV to bgm-collection with the approval command. Report its path and preserve the project sources, performance MIDI, stems and settings.
   - Then `studio.py clean <project> --keep <final render> --keep <last round>` lists what those two do not use; check the list, then run it again with `--remove`. It removes only what the tools made for that piece.
 
 ## Commands
@@ -86,7 +90,7 @@ python <skill>/scripts/studio.py validate <project>/song.json
 python <skill>/scripts/studio.py effects  --role bass --style rock/punk --seed <seed>   # the tools for a part, its style's documented ones first; --describe <id> for one in full
 python <skill>/scripts/studio.py review   <project>/song.json --output <project>/review_a --config <config.json>
 python <skill>/scripts/studio.py round    <project>/song.json --config <config.json> --output <project>/r1
-python <skill>/scripts/studio.py round    <project>/song.json --config <config.json> --output <project>/r2 --previous <project>/r1 --clip <project>/r1_r2.mp3
+python <skill>/scripts/studio.py round    <project>/song.json --config <config.json> --output <project>/r2 --previous <project>/r1
 python <skill>/scripts/studio.py profile  <project>/song.json --output <project>/profile_r2.json
 python <skill>/scripts/studio.py render   <project>/song.json --config <config.json> --output <project>/final
 python <skill>/scripts/studio.py clean    <project> --keep <project>/final --keep <project>/r2   # the final and the last round stay: lists what would go

@@ -45,9 +45,6 @@ class NativeInstruments(unittest.TestCase):
         played, report=perform.effective(p)
         self.assertIn('guitar',report['applied'])
         self.assertTrue(any(c==64 and v>0 for _,c,v in played['tracks'][0]['performance']['cc']))
-        versions=shorts_mix.versions(p, light_without=['brushes'])
-        self.assertEqual(len(versions['light']['tracks']),3)
-        self.assertEqual(versions['narration']['tracks'][0]['mix']['level_dbfs'],-28.5)
         self.assertEqual([t['mix'] for t in p['tracks']],
                          [t['mix'] for t in sfz_compare.cue(False).project['tracks']])
 
