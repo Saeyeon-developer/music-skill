@@ -15,14 +15,16 @@
       "revision": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
       "license": "CC0-1.0",
       "archive_sha256": "d65218770d786535812ddabff7626e300c0159d2e48b0167ffbaaed41216ed32",
-      "tree_sha256": "669c04a097c1ac8db149290584f83cebb0b5f48319efcf41cd75d9321608e330"
+      "tree_sha256": "669c04a097c1ac8db149290584f83cebb0b5f48319efcf41cd75d9321608e330",
+      "trimmed_sha256": "ca8b4c659fed5930d13b5903a8090b1df22c03cbf2d08242d36cfcf4e588a799"
     },
     "swirly": {
       "repo": "karoryfer.swirly-drums",
       "revision": "c40dafe0011cb2e54c0c220ff0fa308a11fc60f5",
       "license": "CC0-1.0",
       "archive_sha256": "63dc956d62bc5fd21f83a340b264b0868fb301221b3e0639712cf39d5816cdce",
-      "tree_sha256": "b09752235efcf8c5a244613e632f111e53b5d1e6599c163201a1064280da2d2e"
+      "tree_sha256": "b09752235efcf8c5a244613e632f111e53b5d1e6599c163201a1064280da2d2e",
+      "trimmed_sha256": "2d389625f7146aaa74aff3242920b2628defaddf4be1848a3bdd759ac7ddde21"
     },
     "osiris": {
       "repo": "Osiris_Piano",
@@ -37,7 +39,8 @@
       "source": "https://github.com/facebookincubator/Meta-open-sound",
       "license": "CC0-1.0",
       "archive_sha256": "b652f10b905761ec4f06b33cd4446ea9385bba2e5fa2d2f23ac7fc9ea0fb73f6",
-      "tree_sha256": "b43b47559152a4d519f2a49fee7aec158d1184d06bd77f6b48ebb8697be78f11"
+      "tree_sha256": "b43b47559152a4d519f2a49fee7aec158d1184d06bd77f6b48ebb8697be78f11",
+      "trimmed_sha256": "4b5b6a21ae5e02e0bb2169c1fcc7ce1093357ec7b125f38e580bc68db9a8b67f"
     },
     "gogodze": {
       "repo": "karoryfer.gogodze-phu-vol-ii",
@@ -53,7 +56,8 @@
       "source": "https://github.com/sgossner/VCSL",
       "license": "CC0-1.0",
       "archive_sha256": "8150c66a74784365437ada38a7c84bfc91b8cd74a4a3569ed02b002f05841773",
-      "tree_sha256": "fe9c80b24530a96ade0bc26ab0ae760f23268819aae0040fec6bd4ed7b95040a"
+      "tree_sha256": "fe9c80b24530a96ade0bc26ab0ae760f23268819aae0040fec6bd4ed7b95040a",
+      "trimmed_sha256": "12b07f01e0bd54ad48e1775348f92a52be81efb91e57d225c84c2d98b36cadc8"
     },
     "chamber_vcsl": {
       "repo": "chamber-VCSL",
@@ -61,7 +65,8 @@
       "source": "https://github.com/sgossner/VCSL",
       "license": "CC0-1.0",
       "archive_sha256": "d40c569c008056319515f9694c72ce324bce58da81a99ec333f4c320bfd48bb0",
-      "tree_sha256": "826795670bbaae4de9eb7508ae7d3a3f677d1e789affae77999d9f37c3dda212"
+      "tree_sha256": "826795670bbaae4de9eb7508ae7d3a3f677d1e789affae77999d9f37c3dda212",
+      "trimmed_sha256": "9e94eefe2dbd51c1ce03585a5d3ed2f18fb3d747750c2ba75314e49aa2c2d2d7"
     },
     "chamber_vsco-2-ce": {
       "repo": "chamber-VSCO-2-CE",

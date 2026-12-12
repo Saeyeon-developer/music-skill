@@ -12,6 +12,9 @@ metadata:
 
 ## 이 프로젝트의 음원 전달 규칙
 
+- 기존 곡의 음원 지정은 유지한다. 새 곡은 동일한 역할을 할 수 있는 설치된 SFZ를 먼저 검토하고, 고유 음색이나 주법이 필요한 경우 SoundFont를 쓴다. Osiris 피아노는 `sfz:osiris`, 나일론 기타는 `sfz:nylon` 또는 `sfz:finger`를 사용한다.
+- 악기 추가는 기존 음원으로 대체할 수 없고 여러 곡에서 자주 쓸 필수 악기에 한정한다. 일괄 설치, 중복 음원 재설치 및 용량 절약을 위한 손실 변환은 하지 않는다. 미사용 샘플 정리를 먼저 하고 무손실 재인코딩은 최후의 수단으로 둔다.
+
 - 최종 음원은 한 곡에 WAV 한 개만 만든다. MP3, MP4, FLAC, OGG, 내레이션용 BGM, 간소화 버전 및 비교 클립을 자동 생성하지 않는다. MIDI, 스템, 악보, 믹스 설정은 작업 폴더에만 보존한다.
 - 검토 후 프로젝트 루트에서 `.venv/Scripts/python.exe shorts_mix.py projects/<곡명>/song.json projects/<곡명>/delivery-01`을 실행한다. 반복 재생용 곡에만 `--loop`를 사용한다. 버전마다 새 출력 폴더를 사용한다.
 - 실제 길이와 검사 결과를 확인하고 후보 WAV를 사용자에게 들려준다. 사용자가 해당 버전을 최종 승인하기 전에는 반드시 승인 대기로 남긴다. 기술 검사 통과, 단순한 호평, 작업 재개 지시 또는 무응답은 승인이 아니다.
@@ -48,7 +51,7 @@ Ten steps, in order. Copy the checklist into the project's notes and tick it off
   - If the user has not named the configuration, look in two places only: the file `MUSIC_SKILL_CONFIG` names (a command that needs a configuration takes it when `--config` is left out, so `studio.py doctor` alone checks it) and the folder `~/.music-skill/`. One configuration there: check it with `doctor` and use it. Several: ask which. None: ask the user, who may have one elsewhere or want the setup. Do not search the disk further: a file found there may be old or someone else's, and it names the programs that run.
   - Without a configuration: the setup runs commands on the user's computer, downloads from GitHub and PyPI once and keeps a folder for later sessions (about 1 GB; with every bank about 3 GB as lite editions, `fetch_soundbanks.py --tier lite`, or about 12 GB as built). Where you cannot do that, say that the skill needs an agent such as Claude Code or Codex on the user's computer, and do not start the setup.
   - Otherwise tell the user what the setup installs, its size and how long it takes, and run it once they agree. Where the configuration is written (`~/.music-skill/` unless they choose another place) and how to record it for later sessions, only if they agree: [setup.md](references/setup.md).
-  - Install banks for the parts you plan, by group or name (`fetch_soundbanks.py --only`), not all thirty-one up front ([soundbanks.md](references/soundbanks.md)).
+  - Use the installed banks. For an essential, frequently used missing instrument, install just that named bank with `fetch_soundbanks.py --only` ([soundbanks.md](references/soundbanks.md)).
 - [ ] **1. Brief.** What the request says of duration, mood, style, the foreground instrument and the delivery format is written down as settled, what it leaves open is listed as open, and a brief and a revision log exist in the project folder (files of your own naming, such as `brief.md` and `revisions.md`; no command reads them). Nothing open is decided in this step: step 2 decides it, after the piece's words are drawn. Ask only for what blocks the composition.
   - Place the piece on the style maps: one entry, or a primary entry with others borrowed for some axes, each borrowing with its reason, written into the project's `style` ([style-maps.md](references/style-maps.md)). Where the request names no style, the entry is one more open point: note the candidates here and choose among them in step 2.
   - Read the guide for the kind of music ([the table below](#by-kind-of-music)) and note what it needs settled before composing; where the request does not say, it is one more open point for step 2.

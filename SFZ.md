@@ -69,6 +69,23 @@ vibes = song.part('vibes', 'melody', 'vcsl 0:11')
 - VCSL, VSCO 등 기존 음원도 계속 쓴다. 밝은 소리가 필요하면 기존 그랜드 피아노를, 부드러운 드럼이 필요하면 Swirly를 선택하는 식으로 섞는다. 개별 뱅크에 지정된 강약과 반복 녹음이 서로 다르다. 캐시 없이 새로 연주하면 같은 MIDI에서도 다른 테이크가 나올 수 있다.
 - 지원하는 것은 등록된 프리셋이다. 임의 SFZ 경로는 악보에 넣을 수 없다. [sfizz API](https://github.com/sfztools/sfizz/blob/1.2.3/src/sfizz.h)를 별도 Python 프로세스에서 호출해 48kHz 스테레오 32비트 부동소수점으로 합성하고 기존 엔진으로 믹싱한다. 현재 Windows x64 전용이다.
 
+## 음원 정리 기준
+
+새 곡은 같은 역할의 SFZ를 먼저 고른다. 기존 곡이 지정한 음원은 보존한다. 지금 있는 음원으로 대체할 수 없고 여러 곡에서 자주 쓸 필수 악기만 추가한다. 무손실 재인코딩은 중복과 미참조 파일을 정리한 후에도 공간이 부족할 때만 검토한다.
+
+| 정리 대상 | 유지한 음원과 판단 근거 |
+|---|---|
+| `piano_osiris` | `sfz:osiris`가 같은 리비전의 녹음을 사용한다. |
+| `iowa_guitar` | 녹음 자체는 다르지만 나일론 기타 역할과 음역은 `sfz:nylon`과 `sfz:finger`가 담당한다. |
+| Swirly, Meatbass | 등록된 브러시 키트와 두 더블베이스 프리셋이 참조하는 녹음을 모두 보존한다. 원본의 다른 프리셋을 쓰려면 ZIP에서 복구한다. |
+| Meta Piano, VCSL | 재생에는 변환이 끝난 PCM 피아노를 쓰며, 원본 Opus는 ZIP에 보관한다. VCSL은 매핑에서 제외한 낮은 칼림바와 약한 타악기 녹음만 뺐다. |
+
+한 SoundFont 안에 스피카토, 트레몰로, 독주, 다른 악기 등 별도로 필요한 소리가 있으면 파일 전체를 남긴다. `projects/`에 있는 기존 곡의 악기와 비교용 스크립트의 악기도 보존한다.
+
+프로젝트 루트에서 `.venv/Scripts/python.exe -B sample_cleanup.py`는 변경 없이 점검한다. 이 스크립트는 등록된 모든 SFZ의 매핑과 포함 파일을 따라가며, 프로젝트에서 쓰는 SoundFont가 정리 대상이면 멈춘다. 새로 설치했을 때 정리하려면 목록을 확인하고 `--apply`를 붙인다. 삭제 전 원본 ZIP의 해시와 미참조 샘플의 내용을 확인한다. [매니페스트](.claude/skills/music-production/scripts/sfizz_banks.json)에 기록한 원본 및 정리본의 해시만 인정한다. 다른 파일 조합이나 새 매핑은 검토 없이 정리하지 않는다.
+
+원래 SFZ 구성을 복원하려면 아래 지침으로 해당 ZIP의 누락된 파일만 원래 위치에 풀고 같은 명령으로 다시 확인한다. SoundFont가 꼭 필요한 이전 프로젝트를 복구할 때는 기존 설정을 입력으로 써서 필요한 이름만 지정한다. 예를 들어 `.venv/Scripts/python.exe -B .claude/skills/music-production/scripts/fetch_soundbanks.py --config music-config.json --runtime .runtime --only iowa_guitar --output local-config-restore.json`으로 별도 설정을 만든다. 복구한 곡에서는 그 설정을 사용한다.
+
 ## 유지보수와 확인
 
 - 현악기와 선율 타악기는 새 설치에서만 `.venv/Scripts/python.exe -B fetch_chamber.py`로 발췌 ZIP을 받는다. 설치된 두 폴더가 이미 있으면 다운로드를 생략한다. `.venv/Scripts/python.exe -B prepare_chamber.py`로 SFZ 매핑을 만든다. 리비전과 SHA-256은 [sfizz_banks.json](.claude/skills/music-production/scripts/sfizz_banks.json)에 고정되어 있다.

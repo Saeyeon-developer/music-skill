@@ -6,6 +6,7 @@ import unittest
 import numpy as np
 
 import sfz_compare
+import sample_cleanup
 import shorts_mix
 from musiclib import audio, files, model, native_sfz as sfz, perform, render, starter, shorts
 from musiclib.builder import Song
@@ -13,6 +14,21 @@ from musiclib.played import Clock
 
 
 class NativeInstruments(unittest.TestCase):
+    def test_sample_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            (root/'sounds').mkdir()
+            take=root/'sounds'/'one take.wav'
+            take.write_bytes(b'audio')
+            (root/'unused.wav').write_bytes(b'other')
+            (root/'main.sfz').write_text('<control>\ndefault_path=sounds/\n#include "notes.sfz"')
+            (root/'notes.sfz').write_text('<region> sample=one take.wav\n')
+            self.assertEqual(sample_cleanup.references(root,'main.sfz'),{take})
+            self.assertNotEqual(sfz.fingerprint(root),sfz.tree_digest(root,[take]))
+            (root/'notes.sfz').write_text('<region> sample=missing.wav')
+            with self.assertRaisesRegex(ValueError,'Missing sample'):
+                sample_cleanup.references(root,'main.sfz')
+
     @unittest.skipUnless(os.environ.get('SHORTS_RENDER_TEST')=='1','uses local banks')
     def test_chamber_samples(self):
         song=Song('Chamber check',4,120,performance={'version':2})

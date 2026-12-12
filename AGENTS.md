@@ -4,6 +4,8 @@
 
 음악 작업은 이 프로젝트의 `.claude/skills/music-production/SKILL.md`와 `SHORTS.md`를 참고한다. Python은 `.venv/Scripts/python.exe`, 설정은 루트의 `music-config.json`을 쓴다. 설치된 음원을 그대로 사용한다.
 
+- 같은 역할의 악기는 SFZ를 우선한다. 기존 음원으로 대체할 수 없고 여러 곡에서 자주 쓸 필수 악기만 추가한다. 단발성 편곡을 위해 새 뱅크를 설치하지 않는다. 용량은 중복과 미사용 샘플부터 줄이고, 무손실 재인코딩도 마지막 수단으로 남긴다. [음원 정리 기준](SFZ.md)을 따른다.
+
 - 새 쇼츠 BGM은 기본적으로 `projects/<곡명>/`에 `studio.py start --shorts`로 시작한다. 사용자가 지정한 길이, 용도와 스타일을 우선한다.
 - 자연스러운 소편성 BGM은 `SFZ.md`에서 곡에 맞는 악기를 고른다. 어쿠스틱 기타는 `sfz:finger` 또는 `sfz:nylon`으로 선율을, `sfz:steel`로 코드 반주를 먼저 검토한다. 피아노는 `sfz:osiris` 또는 `sfz:meta_piano`, 일렉 기타는 `sfz:emily`, 더블베이스는 `sfz:meatbass`를 고려한다.
 - 드럼은 브러시 `sfz:swirly` 또는 스틱 `sfz:gogodze`, 작은 셰이커는 `sfz:handperc`의 `_shorts.shaker_bar(shaker, bar, pitch=70)`을 우선 검토한다. 강한 타격음은 뒤로 두고 관악기는 요청이나 편곡상 필요가 있을 때만 사용한다. SFZ와 기존 SoundFont를 섞어도 된다.

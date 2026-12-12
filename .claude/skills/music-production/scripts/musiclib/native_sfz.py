@@ -135,8 +135,12 @@ def fingerprint(root):
     # Include mappings, headers, licence, and sample bytes, even for nested #include chains.
     if not files.real_folder(root) or files.foreign(root):
         raise ValueError(f'Missing SFZ bank or linked files: {root}')
+    return tree_digest(root, files.tree(root))
+
+
+def tree_digest(root, paths):
     h = hashlib.sha256()
-    for path in sorted(files.tree(root), key=lambda x: x.relative_to(root).as_posix()):
+    for path in sorted(paths, key=lambda x: x.relative_to(root).as_posix()):
         h.update(path.relative_to(root).as_posix().encode() + b'\0' + bytes.fromhex(file_hash(path)))
     return h.hexdigest()
 
@@ -155,10 +159,13 @@ def dependencies(tracks):
         bank = manifest['banks'][inst.bank]
         root = BANKS / (bank['repo'] + '-' + bank['revision'])
         if inst.bank not in checked:
-            if not files.real_folder(BANKS) or fingerprint(root) != bank['tree_sha256']:
+            if not files.real_folder(BANKS):
+                raise ValueError('Missing or linked SFZ library')
+            installed = fingerprint(root)
+            if installed not in (bank['tree_sha256'],bank.get('trimmed_sha256')):
                 raise ValueError(f"SFZ bank {inst.bank} does not match its manifest")
-            checked[inst.bank] = True
-        data = dict(bank, preset=t['sfz'], mapping=inst.patch, version=manifest['version'],
+            checked[inst.bank] = installed
+        data = dict(bank, tree_sha256=checked[inst.bank], preset=t['sfz'], mapping=inst.patch, version=manifest['version'],
                     dll=manifest['dll_sha256'], worker=file_hash(HOST), adapter=file_hash(__file__))
         result[t['id']] = (root / inst.patch, data)
     return result
