@@ -75,6 +75,13 @@
       "license": "CC0-1.0",
       "archive_sha256": "a832c00679afa4fd9a24088d609404a8763810b7b98d84b1bdee8b0c70bcbbf3",
       "tree_sha256": "e1e9ede04a7408098e2b0afcf473571a4b7015dfc84ff3e0c4d8d744de90326b"
+    },
+    "rhodes": {
+      "repo": "jlearman.jRhodes3d",
+      "revision": "4508215a0ec6613a2af19d6f4dc7b329e0e7bba0",
+      "source": "https://github.com/sfzinstruments/jlearman.jRhodes3d",
+      "license": "CC-BY-4.0",
+      "tree_sha256": "8ddf38c0ec512bf4f8ee6402ec26e43ebcef3e55fa5e36e8ec495175d85fa651"
     }
   }
 }

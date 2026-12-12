@@ -17,7 +17,7 @@ import bisect
 
 TRUSTED = {'Grand Piano', 'Bright Grand Piano', 'Electric Grand', 'Honky-Tonk Piano', 'Tine Electric Piano',
            'FM Electric Piano', 'Grand Steinway B', 'Osiris Piano', 'Osiris Piano Pedal', 'Upright Piano', 'FM Piano TX81Z',
-           'FM Piano 1 TX81Z', 'Meta Piano'}
+           'FM Piano 1 TX81Z', 'Meta Piano', 'jRhodes3d Mono'}
 CATCH_S = .060        # the pedal pressed again this long after a change, on the played clock
 MELODY_STEPS = 8
 TOGETHER = 1 / 96

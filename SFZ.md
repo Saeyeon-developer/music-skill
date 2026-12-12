@@ -10,8 +10,11 @@
 | `sfz:nylon` | 강세에 따라 탄현이 바뀌는 선율 | MIDI 40~83. 손가락에서 약한 피크, 강한 피크로 넘어간다. |
 | `sfz:steel` | 리듬 코드, 밝은 분산화음 | MIDI 40~84. 강약 구간 1~48, 49~96, 97~127 |
 | `sfz:meta_piano` | 짧은 피아노 응답과 주선율 | 업라이트 MIDI 21~108. 4단계 강약 녹음을 섞으며 페달은 CC64 |
+| `sfz:rhodes` | 일렉트릭 피아노 반주와 선율 | jRhodes3d Mono, MIDI 21~108. 강약에 따라 녹음을 섞는다. sfizz 1.2.3에서는 CC64를 켜고 끄는 방식으로 쓰고 반페달은 피한다. |
 | `sfz:gogodze` | 작은 스틱 드럼 세트 | 킥 36, 스네어 계열 37/38/40, 탐 41/43/45, 하이햇 42/44/46. 46은 CC4로 개방 정도를 조절한다. 크래시와 라이드는 없다. |
 | `sfz:handperc` | 잔잔한 리듬, 필인 | 탬버린 54와 55/56, 봉고 60/61과 뮤트 65/66, 콩가 계열 62~64, 카바사 69, 셰이커 70/71, 72/73, 74/75 |
+
+우쿨렐레는 기본 SoundFont의 Ukulele(`patch={'bank': 8, 'program': 24}`)를 사용한다. FreePats 우쿨렐레는 녹음 잡음이 들려 제외했다. 기존 곡에서 사용한 Tine Electric Piano(기본 뱅크 0, 프로그램 4)는 유지한다.
 
 세 기타는 보통 코드로 쓴다. 한 번에 누르는 음은 저음부터 서로 다른 줄에 배치한 후 스트로크한다. 음역이 겹쳐 여섯 줄에 배치할 수 없으면 코드를 펼치거나 전위한다. 이 처리는 손의 전체 자세까지 검증하지는 않는다. 내부 줄 번호와 프렛은 WAV 합성에만 쓰며 MIDI에는 원래 음높이를 남긴다.
 
@@ -87,6 +90,8 @@ vibes = song.part('vibes', 'melody', 'vcsl 0:11')
 원래 SFZ 구성을 복원하려면 아래 지침으로 해당 ZIP의 누락된 파일만 원래 위치에 풀고 같은 명령으로 다시 확인한다. SoundFont가 꼭 필요한 이전 프로젝트를 복구할 때는 기존 설정을 입력으로 써서 필요한 이름만 지정한다. 예를 들어 `.venv/Scripts/python.exe -B .claude/skills/music-production/scripts/fetch_soundbanks.py --config music-config.json --runtime .runtime --only iowa_guitar --output local-config-restore.json`으로 별도 설정을 만든다. 복구한 곡에서는 그 설정을 사용한다.
 
 ## 유지보수와 확인
+
+- 일렉트릭 피아노는 Jeff Learman의 [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d/tree/4508215a0ec6613a2af19d6f4dc7b329e0e7bba0)를 사용한다. [라이선스](https://github.com/sfzinstruments/jlearman.jRhodes3d/blob/4508215a0ec6613a2af19d6f4dc7b329e0e7bba0/LICENSE)에 따라 샘플은 CC BY 4.0, 매핑은 CC0이다. 복구할 때는 해당 리비전의 `LICENSE`, `jRhodes3d-mono.sfz`, `jRhodes3d-mono/` 폴더의 FLAC 65개만 `.runtime/sfz/jlearman.jRhodes3d-4508215a0ec6613a2af19d6f4dc7b329e0e7bba0/`에 경로와 바이트를 그대로 유지해 넣는다.
 
 - 현악기와 선율 타악기는 새 설치에서만 `.venv/Scripts/python.exe -B fetch_chamber.py`로 발췌 ZIP을 받는다. 설치된 두 폴더가 이미 있으면 다운로드를 생략한다. `.venv/Scripts/python.exe -B prepare_chamber.py`로 SFZ 매핑을 만든다. 리비전과 SHA-256은 [sfizz_banks.json](.claude/skills/music-production/scripts/sfizz_banks.json)에 고정되어 있다.
 

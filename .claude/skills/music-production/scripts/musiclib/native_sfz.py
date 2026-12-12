@@ -47,6 +47,7 @@ PRESETS = {
     'finger': Instrument('meta','systems/instruments/meta-nylon-guitar/studio-finger.sfz','Meta Finger Guitar',24,40,83,'guitar'),
     'steel': Instrument('meta','systems/instruments/meta-steel-guitar/studio-steel.sfz','Meta Steel Guitar',25,40,84,'guitar'),
     'meta_piano': Instrument('meta','systems/instruments/meta-piano/studio-piano.sfz','Meta Piano',0,21,108,'keys'),
+    'rhodes': Instrument('rhodes','jRhodes3d-mono.sfz','jRhodes3d Mono',4,21,108,'keys'),
     'gogodze': Instrument('gogodze','Programs/Kit.sfz','Gogodze Phu II',0,36,46,'kit',
                           controls=((4,105),(105,67),(110,112),(111,26)),keys=(36,37,38,40,41,42,43,44,45,46)),
     'handperc': Instrument('vcsl_perc','studio-percussion.sfz','VCSL Hand Percussion',0,54,75,'shaker',
