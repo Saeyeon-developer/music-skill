@@ -1,0 +1,13 @@
+# music-studio
+
+현재 작업용 스킬은 `.claude/skills/music-production/`의 쇼츠용 확장판이다. `skills/music-production/`은 포크 원본이며, 원본을 업데이트하더라도 두 엔진을 덮어쓰거나 설정을 섞지 않는다. Git에는 코드와 문서만 추가한다. `.runtime/`, `.venv/`, 로컬 설정, `projects/`, `checks/`, `bgm-collection/`은 로컬에 보관한다.
+
+음악 작업은 이 프로젝트의 `.claude/skills/music-production/SKILL.md`와 `SHORTS.md`를 참고한다. Python은 `.venv/Scripts/python.exe`, 설정은 루트의 `music-config.json`을 쓴다. 설치된 음원을 그대로 사용한다.
+
+- 새 쇼츠 BGM은 기본적으로 `projects/<곡명>/`에 `studio.py start --shorts`로 시작한다. 사용자가 지정한 길이, 용도와 스타일을 우선한다.
+- 자연스러운 소편성 BGM은 `SFZ.md`에서 곡에 맞는 악기를 고른다. 어쿠스틱 기타는 `sfz:finger` 또는 `sfz:nylon`으로 선율을, `sfz:steel`로 코드 반주를 먼저 검토한다. 피아노는 `sfz:osiris` 또는 `sfz:meta_piano`, 일렉 기타는 `sfz:emily`, 더블베이스는 `sfz:meatbass`를 고려한다.
+- 드럼은 브러시 `sfz:swirly` 또는 스틱 `sfz:gogodze`, 작은 셰이커는 `sfz:handperc`의 `_shorts.shaker_bar(shaker, bar, pitch=70)`을 우선 검토한다. 강한 타격음은 뒤로 두고 관악기는 요청이나 편곡상 필요가 있을 때만 사용한다. SFZ와 기존 SoundFont를 섞어도 된다.
+- 생성된 `compose.py`의 `_shorts.apply`가 연주 표현을 한 번 적용한다. `expression.apply`를 따로 추가하지 않는다. 파트별 프로필과 셰이커의 실제 키를 확인한다.
+- 멜로디가 쉬는 자리와 4~8마디마다 바뀌는 반주 요소를 계획한다. 반복 경고를 검토하되 장르나 영상에 필요한 고정 박자는 유지한다. 내레이션이 있으면 말 사이에 멜로디가 응답하도록 쓴다.
+- 원곡 검토와 수정 후 `shorts_mix.py`로 최종 믹스를 출력한다. 루프와 간소화 버전은 편곡에 맞춰 선택한다. 길이는 실제 전달할 WAV로 확인한다.
+- 작곡 스크립트, 악보 JSON, 연주 MIDI, 믹스 설정과 스템을 곡 폴더에 보존한다. 기존 `bgm-collection` 파일은 덮어쓰지 않는다.

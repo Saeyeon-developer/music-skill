@@ -1,0 +1,59 @@
+{
+  "version": "1.2.3",
+  "archive_sha256": "7431cbe9b7f2e71a9ff4b12fbbe82c766dbf75b1eedecca627e7506cb06a9fcc",
+  "dll_sha256": "aa4bfa4ad9a57cfbb3c832a50be14bfe5aeaf7a36ffcdf0178547abe8719e653",
+  "banks": {
+    "emily": {
+      "repo": "karoryfer.emilyguitar",
+      "revision": "b4920dc662fd9cad6dcaccdeecffdd91c8725d8c",
+      "license": "CC0-1.0",
+      "archive_sha256": "66d8bdf802842df23ee56edb265b8a1e5f8ac2686616b5d0a22eb5e85e5183f1",
+      "tree_sha256": "5a9e6cb2b7e5f5bfbb4007f50611e6b2e7ffb83bbeafc60ae2360cf33ec07b27"
+    },
+    "meatbass": {
+      "repo": "karoryfer.meatbass",
+      "revision": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+      "license": "CC0-1.0",
+      "archive_sha256": "d65218770d786535812ddabff7626e300c0159d2e48b0167ffbaaed41216ed32",
+      "tree_sha256": "669c04a097c1ac8db149290584f83cebb0b5f48319efcf41cd75d9321608e330"
+    },
+    "swirly": {
+      "repo": "karoryfer.swirly-drums",
+      "revision": "c40dafe0011cb2e54c0c220ff0fa308a11fc60f5",
+      "license": "CC0-1.0",
+      "archive_sha256": "63dc956d62bc5fd21f83a340b264b0868fb301221b3e0639712cf39d5816cdce",
+      "tree_sha256": "b09752235efcf8c5a244613e632f111e53b5d1e6599c163201a1064280da2d2e"
+    },
+    "osiris": {
+      "repo": "Osiris_Piano",
+      "revision": "18c6afccb60cff458edbf7c394571783e074e1e9",
+      "license": "CC0-1.0",
+      "archive_sha256": "da17b6837bb1227dcf629297701686aef99df37169ba2c57ea276750f630428c",
+      "tree_sha256": "7c3bba6b64ca747298db80817feb17e411ece28a4265e72030e880ff937a9a8a"
+    },
+    "meta": {
+      "repo": "Meta-open-sound",
+      "revision": "514c926efecdb3c7812bf00eedf8e5c8d61dd681",
+      "source": "https://github.com/facebookincubator/Meta-open-sound",
+      "license": "CC0-1.0",
+      "archive_sha256": "b652f10b905761ec4f06b33cd4446ea9385bba2e5fa2d2f23ac7fc9ea0fb73f6",
+      "tree_sha256": "b43b47559152a4d519f2a49fee7aec158d1184d06bd77f6b48ebb8697be78f11"
+    },
+    "gogodze": {
+      "repo": "karoryfer.gogodze-phu-vol-ii",
+      "revision": "69a0274cdc39c99c3098cde1bc3789690de86d62",
+      "source": "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii",
+      "license": "CC0-1.0",
+      "archive_sha256": "c90a1711bfcf5651ef0b6855ab59f32ab16e5a4debe89cd63229b306a950a509",
+      "tree_sha256": "2dac960ad3312e1232f192820c27ca326a83cefed37b1cbc185e2f141c3e3965"
+    },
+    "vcsl_perc": {
+      "repo": "VCSL",
+      "revision": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "source": "https://github.com/sgossner/VCSL",
+      "license": "CC0-1.0",
+      "archive_sha256": "8150c66a74784365437ada38a7c84bfc91b8cd74a4a3569ed02b002f05841773",
+      "tree_sha256": "fe9c80b24530a96ade0bc26ab0ae760f23268819aae0040fec6bd4ed7b95040a"
+    }
+  }
+}
