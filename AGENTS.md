@@ -1,5 +1,7 @@
 # music-studio
 
+코드와 문서 변경은 `origin`이 사용자 포크 `Saeyeon-developer/music-skill`인지 확인한 뒤 `studio/wav-workflow` 브랜치에 직접 커밋하고 푸시한다. PR은 만들지 않는다. 원본 저장소에는 변경을 보내지 않는다.
+
 현재 작업용 스킬은 `.claude/skills/music-production/`의 쇼츠용 확장판이다. `skills/music-production/`은 포크 원본이며, 원본을 업데이트하더라도 두 엔진을 덮어쓰거나 설정을 섞지 않는다. Git에는 코드와 문서만 추가한다. `.runtime/`, `.venv/`, 로컬 설정, `projects/`, `checks/`, `bgm-collection/`은 로컬에 보관한다.
 
 음악 작업은 이 프로젝트의 `.claude/skills/music-production/SKILL.md`와 `SHORTS.md`를 참고한다. Python은 `.venv/Scripts/python.exe`, 설정은 루트의 `music-config.json`을 쓴다. 설치된 음원을 그대로 사용한다.
