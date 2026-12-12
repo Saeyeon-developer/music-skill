@@ -17,6 +17,22 @@
 
 작은 셰이커는 `--part 'shaker drums sfz:handperc'`로 만들고 임시 음을 지운 뒤 `_shorts.shaker_bar(shaker, bar, pitch=70, velocity=60)`처럼 쓴다. 70, 72, 74 또는 55에서 시작하면 아래와 위 방향을 교대로 쓴다. 첫 믹스에서 타악기는 낮게 두었다. 봉고를 중심으로 쓸 때는 별도 트랙으로 분리해 볼륨을 올린다.
 
+## 현악기와 선율 타악기
+
+현악기는 각 섹션을 따로 녹음한 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)에서 가져왔다. 선율 타악기는 [VCSL](https://github.com/sgossner/VCSL) 녹음을 사용한다. 두 발췌본 모두 CC0 1.0이다. 악기 샘플을 개별 파일로 Git에 올리지 않는다.
+
+| 프리셋 | MIDI | 용도 |
+|---|---|---|
+| `sfz:violin`, `sfz:violin_pizz` | 55~86 | 바이올린 섹션의 지속음과 피치카토 |
+| `sfz:viola`, `sfz:viola_pizz` | 48~86 | 비올라 섹션의 중간 성부와 짧은 응답 |
+| `sfz:cello`, `sfz:cello_pizz` | 36~77 | 첼로 섹션의 저음과 현을 뜯는 반주 |
+| `sfz:marimba` | 41~96 | 강약 세 단계의 마림바. 낮은 강약부터 시도한다. |
+| `sfz:kalimba` | 51~97 | 탄자니아 칼림바. 녹음 전 여백과 각 음의 조율을 보정했다. |
+| `sfz:glock` | 79~108 | 글로켄슈필. 고음이 쉬는 구간에서 짧게 사용한다. |
+| `sfz:tine_box` | 76~97 | 칼림바의 첫소리와 글로켄슈필의 잔향으로 만든 오르골풍 합성 음색. 실제 오르골 녹음은 사용하지 않았다. |
+
+현악기 기본 프리셋은 활로 켜는 실제 지속음에 맞춰 쓴다. 샘플에 무한 반복이나 음 사이를 잇는 전환 녹음이 없으므로 긴 음은 프레이즈마다 활을 다시 긋도록 나눈다. `_pizz` 프리셋은 두 테이크를 교대로 재생한다. 기본 공간 배치는 바이올린이 왼쪽, 비올라와 첼로가 오른쪽이다. 샘플마다 강약이 다르므로 악기를 바꾼 후 파트 레벨을 확인한다.
+
 ## 악기 선택
 
 | ID | 용도와 연주 조건 | 파일 출처 |
@@ -54,6 +70,8 @@ vibes = song.part('vibes', 'melody', 'vcsl 0:11')
 - 지원하는 것은 등록된 프리셋이다. 임의 SFZ 경로는 악보에 넣을 수 없다. [sfizz API](https://github.com/sfztools/sfizz/blob/1.2.3/src/sfizz.h)를 별도 Python 프로세스에서 호출해 48kHz 스테레오 32비트 부동소수점으로 합성하고 기존 엔진으로 믹싱한다. 현재 Windows x64 전용이다.
 
 ## 유지보수와 확인
+
+- 현악기와 선율 타악기는 새 설치에서만 `.venv/Scripts/python.exe -B fetch_chamber.py`로 발췌 ZIP을 받는다. 설치된 두 폴더가 이미 있으면 다운로드를 생략한다. `.venv/Scripts/python.exe -B prepare_chamber.py`로 SFZ 매핑을 만든다. 리비전과 SHA-256은 [sfizz_banks.json](.claude/skills/music-production/scripts/sfizz_banks.json)에 고정되어 있다.
 
 - 새 악기는 이미 준비돼 있다. 복구할 때만 `.runtime/downloads`의 해당 ZIP을 `.runtime/sfz` 아래에 푼다. Meta는 `systems/instruments/`만, Gogodze는 WAV, SFZ, TXT와 LICENSE만, VCSL은 보관된 발췌본을 전부 사용한다. 각 ZIP의 최상위 폴더명은 유지한다. [prepare_acoustic.py](prepare_acoustic.py)를 프로젝트 Python으로 실행하면 기타의 줄별 매핑과 타악기 매핑을 만들고 업라이트의 Opus 음원을 FFmpeg로 PCM WAV로 변환한다. VCSL 발췌본은 해당 리비전의 원본 경로를 보존한 72개 WAV와 LICENSE로 구성했다.
 - [acoustic_check.py](acoustic_check.py)는 새 출력 폴더를 인수로 받아 Paper Kite를 렌더링한다. SFZ 악기 이름과 건반은 `studio.py instruments sfz`에서 확인한다.

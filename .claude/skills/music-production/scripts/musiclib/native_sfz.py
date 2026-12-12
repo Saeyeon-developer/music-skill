@@ -51,7 +51,17 @@ PRESETS = {
                           controls=((4,105),(105,67),(110,112),(111,26)),keys=(36,37,38,40,41,42,43,44,45,46)),
     'handperc': Instrument('vcsl_perc','studio-percussion.sfz','VCSL Hand Percussion',0,54,75,'shaker',
                            keys=(54,55,56,60,61,62,63,64,65,66,69,70,71,72,73,74,75)),
+    'marimba': Instrument('chamber_vcsl','marimba.sfz','VCSL Marimba',12,41,96,'mallet'),
+    'kalimba': Instrument('chamber_vcsl','kalimba.sfz','VCSL Kalimba Tanzania',108,51,97,'mallet'),
+    'glock': Instrument('chamber_vcsl','glock.sfz','VCSL Glockenspiel',9,79,108,'mallet'),
+    'tine_box': Instrument('chamber_vcsl','tine_box.sfz','Kalimba + Glockenspiel',10,76,97,'mallet'),
 }
+
+for section, program, low, high in [('violin',40,55,86),('viola',41,48,86),('cello',42,36,77)]:
+    for suffix, profile in [('', 'bowed'),('_pizz','pizz')]:
+        key = section+suffix
+        PRESETS[key] = Instrument('chamber_vsco-2-ce',key+'.sfz','VSCO '+key.replace('_',' ').title(),
+                                  45 if suffix else program,low,high,profile)
 
 
 def preset(key):
@@ -62,7 +72,14 @@ def preset(key):
 
 def mix_defaults(spec):
     # Starter balance for short cues. A level, send or filter set by the author wins.
+    if spec.profile in ('bowed','pizz'):
+        section = spec.patch.split('.')[0].split('_')[0]
+        pan,hp = {'violin':(-.24,158),'viola':(.09,110),'cello':(.21,51)}[section]
+        return dict(level_dbfs=-28 if spec.profile=='bowed' else -29,highpass=hp,pan=pan,
+                    width=.6,reverb_db=-18)
     presets = {
+        'mallet': dict(level_dbfs=-31 if spec.program in (9,10) else -27,
+                       highpass=82 if spec.program==12 else 155,lowpass=9800,width=.6,reverb_db=-19),
         'kit': dict(level_dbfs=-30, highpass=39, lowpass=9800, width=.64, reverb_db=-25),
         'shaker': dict(level_dbfs=-35, highpass=98, lowpass=9500, width=.58, pan=-.18, reverb_db=-25),
         'bass': dict(level_dbfs=-25, highpass=27, lowpass=5200, reverb_db=-28),

@@ -54,6 +54,22 @@
       "license": "CC0-1.0",
       "archive_sha256": "8150c66a74784365437ada38a7c84bfc91b8cd74a4a3569ed02b002f05841773",
       "tree_sha256": "fe9c80b24530a96ade0bc26ab0ae760f23268819aae0040fec6bd4ed7b95040a"
+    },
+    "chamber_vcsl": {
+      "repo": "chamber-VCSL",
+      "revision": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "source": "https://github.com/sgossner/VCSL",
+      "license": "CC0-1.0",
+      "archive_sha256": "d40c569c008056319515f9694c72ce324bce58da81a99ec333f4c320bfd48bb0",
+      "tree_sha256": "826795670bbaae4de9eb7508ae7d3a3f677d1e789affae77999d9f37c3dda212"
+    },
+    "chamber_vsco-2-ce": {
+      "repo": "chamber-VSCO-2-CE",
+      "revision": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+      "source": "https://github.com/sgossner/VSCO-2-CE",
+      "license": "CC0-1.0",
+      "archive_sha256": "a832c00679afa4fd9a24088d609404a8763810b7b98d84b1bdee8b0c70bcbbf3",
+      "tree_sha256": "e1e9ede04a7408098e2b0afcf473571a4b7015dfc84ff3e0c4d8d744de90326b"
     }
   }
 }

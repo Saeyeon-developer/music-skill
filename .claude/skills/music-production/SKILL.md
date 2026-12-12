@@ -92,9 +92,8 @@ python <skill>/scripts/studio.py review   <project>/song.json --output <project>
 python <skill>/scripts/studio.py round    <project>/song.json --config <config.json> --output <project>/r1
 python <skill>/scripts/studio.py round    <project>/song.json --config <config.json> --output <project>/r2 --previous <project>/r1
 python <skill>/scripts/studio.py profile  <project>/song.json --output <project>/profile_r2.json
-python <skill>/scripts/studio.py render   <project>/song.json --config <config.json> --output <project>/final
-python <skill>/scripts/studio.py clean    <project> --keep <project>/final --keep <project>/r2   # the final and the last round stay: lists what would go
-python <skill>/scripts/studio.py clean    <project> --keep <project>/final --keep <project>/r2 --remove   # once that list is right
+python shorts_mix.py <project>/song.json <project>/delivery-01
+python <skill>/scripts/studio.py clean    <project> --keep <project>/delivery-01/full --keep <project>/r2   # inspect before removing temporary files
 ```
 
 The rest (`analyze`, `compare`, `sounds`, `audition`, `revise`, `export-midi`, `add-soundfont`, `still`, `video`, `excerpt.py`), more of their options (each command's `--help` has them all), what a render writes, how the cache and `--resume` work and a second final render are in [commands.md](references/commands.md). Errors go to stderr as `ERROR: ...` with exit code 2. Rendering and installing banks can take several minutes, and the selfcheck with a configuration about half an hour ([setup.md](references/setup.md#check-the-setup)): run them with a long timeout or in the background. The summaries of `review`, `render`, `analyze`, `compare` and `audition` end with the file and the keys holding the full figures, and `round` prints those of its steps ([outputs.md](references/outputs.md)); `--json` prints the full JSON.

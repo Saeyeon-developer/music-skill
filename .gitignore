@@ -41,3 +41,5 @@ Thumbs.db
 *.zip
 *.log
 *.tmp
+/tmp*/
+/.venv*/

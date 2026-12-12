@@ -99,7 +99,7 @@ def probe_pitch(engine, fields):
         spec = preset(fields['sfz'])
         if spec.drums:
             return spec.keys[0]
-        return 36 if spec.program in (32,43) else 60
+        return max(spec.low,min(spec.high,36 if spec.program in (32,43) else 60))
     if engine == 'drum_synth':
         return 36   # the kick
     if engine != 'surge':

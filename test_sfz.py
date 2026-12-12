@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import numpy as np
 
 import sfz_compare
 import shorts_mix
@@ -12,6 +13,32 @@ from musiclib.played import Clock
 
 
 class NativeInstruments(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('SHORTS_RENDER_TEST')=='1','uses local banks')
+    def test_chamber_samples(self):
+        song=Song('Chamber check',4,120,performance={'version':2})
+        song.section('a',4)
+        for key,spec in sfz.PRESETS.items():
+            if not spec.bank.startswith('chamber_'):
+                continue
+            part=song.part(key,'harmony',engine='sfz',sfz=key)
+            for bar,pitch in enumerate([spec.low,(spec.low+spec.high)//2,spec.high],1):
+                part.note(bar,1,pitch,1.55,velocity=(40,75,110)[bar-1])
+        self.assertEqual(len(song.project['tracks']),10)
+        shorts.apply(song.project)
+        model.validate(song.project)
+        deps=sfz.dependencies(song.project['tracks'])
+        with tempfile.TemporaryDirectory(dir=shorts_mix.ROOT) as tmp:
+            for t in song.project['tracks']:
+                with self.subTest(instrument=t['sfz']):
+                    folder=Path(tmp)/t['id']
+                    folder.mkdir()
+                    wav=folder/'take.wav'
+                    sfz.render(t,Clock(song.project),9*audio.RATE,deps[t['id']][0],folder,wav)
+                    take=audio.read_wav(wav)[0].copy()
+                    for at in (0,2,4):
+                        sound=take[at*audio.RATE:(at+1)*audio.RATE]
+                        self.assertGreater(audio.rms(sound),1e-6)
+
     def test_presets(self):
         with tempfile.TemporaryDirectory() as path:
             parts = ['i%d %s sfz:%s' % (i, 'drums' if p.drums else 'harmony', k)

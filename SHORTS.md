@@ -1,6 +1,6 @@
 # 쇼츠 BGM 제작 가이드
 
-새 소편성 곡은 [SFZ 악기 선택과 비교](SFZ.md)를 먼저 참고한다. 아래 예시는 기존 SoundFont도 계속 사용하는 경우다.
+새 소편성 곡은 [SFZ 악기 선택](SFZ.md)을 먼저 참고한다. 아래 예시는 기존 SoundFont도 계속 사용하는 경우다.
 
 어쿠스틱 편성은 `sfz:finger` 선율, `sfz:steel` 반주, `sfz:meta_piano` 업라이트 중에서 시작한다. 스틱 드럼은 `sfz:gogodze`, 셰이커는 `sfz:handperc`를 쓴다. 이때 `_shorts.shaker_bar(shaker, bar, pitch=70)`은 70과 71을 교대로 친다.
 

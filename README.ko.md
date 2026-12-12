@@ -1,3 +1,5 @@
+> **쇼츠 제작 브랜치** · Windows 프로젝트에서 [로컬 음악 스킬](.claude/skills/music-production/SKILL.md), [악기 선택 안내](SFZ.md), [WAV 제작 및 승인 절차](SHORTS.md)를 사용합니다. 아래 내용과 `skills/` 폴더는 원본 플러그인 기준입니다. 음원, 악기 샘플과 개인 설정은 Git에서 제외합니다.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-1200.png">

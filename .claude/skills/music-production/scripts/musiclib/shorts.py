@@ -13,6 +13,8 @@ PROFILES = {
     'stabs': dict(timing_sd=2, short_sd=1, spread=2, lead=3, gate_sd=.025),
     'guitar': dict(timing_sd=4, short_sd=1.5, spread=0, lead=0, gate_sd=.025),
     'mallet': dict(timing_sd=4, short_sd=2, vel_pct=4, gate_sd=.02),
+    'bowed': dict(timing_sd=4, short_sd=2, vel_pct=3, gate_sd=.014, spread=6),
+    'pizz': dict(timing_sd=3, short_sd=1.5, vel_pct=4, gate_sd=.025, spread=3),
     'bass': dict(timing_sd=2, short_sd=1, feel=3, vel_pct=3, gate_sd=.025),
     'kit': dict(timing_sd=1.2, short_sd=.7, vel_pct=2, cymbal_cycle=3),
     'shaker': dict(timing_sd=3, short_sd=1.2, vel_pct=4, cymbal_cycle=0),
