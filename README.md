@@ -1,3 +1,5 @@
+> **Shorts studio branch** · The Windows workspace uses the [local music-production skill](.claude/skills/music-production/SKILL.md) with project-specific [SFZ instruments](SFZ.md) and [WAV delivery after listener approval](SHORTS.md). The plugin under `skills/` and the documentation below describe upstream. Recordings, local configuration and instrument banks stay outside Git.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-1200.png">

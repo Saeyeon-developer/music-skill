@@ -23,3 +23,23 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local studio, generated scores and human-approved catalog
+/music-config.json
+/projects/
+/checks/
+/bgm-collection/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/music-production/
+*.mp3
+*.mp4
+*.ogg
+*.sf2
+*.sf3
+*.zip
+*.log
+*.tmp
+/tmp*/
+/.venv*/
