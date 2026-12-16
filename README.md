@@ -120,12 +120,17 @@ If Claude or another agent is already cutting your video or building your game, 
 
 ## How is this different from asking a model for a MIDI file?
 
-Ask a model for a MIDI file and you get what it wrote in one go. With music-skill the agent works in rounds:
+A MIDI file carries notes and performance instructions but no sound: what you hear depends on the instruments and settings that play it. music-skill starts from the notes and goes on to a finished recording:
 
-- **A plan first**: what the piece is remembered by, where its high point is, what each section does.
-- **`review` asks about the score against the plan**, each question with an identifier.
-- **Every question gets an answer**: a change, or a written decision in `decisions.md`; an answered question is not asked again.
-- **Each round** performs, mixes and masters a draft, measures it and compares it with the round before.
+| | A model's MIDI file | music-skill |
+|---|---|---|
+| Sound | none of its own: it depends on what plays it and how that is set up | a recorded instrument, a Surge XT patch or a synthesizer chosen for each part, rendered to audio |
+| Performance | the timing, velocities and controllers the model wrote | each player's timing, dynamics, swing, legato and bends |
+| Mix and master | no rendered mix or master | buses, EQ, compression, reverbs, sidechain and delays, mastered to a loudness target you set |
+| Fit to the instruments | no check comes with the file | notes are checked against the keys a sampled preset covers; for synthesizer sounds with known figures, `review` can point out a slow attack and, in sustained parts, an early decay |
+| How it is written | the file alone doesn't show | a plan first, then rounds: `review` asks about the score against the plan, and each question gets a change or a written decision |
+| What you get | a MIDI file | WAV, FLAC and MP3, a stem per part, the project and the MIDI, and for a looping piece a WAV with its loop points and its tail folded back into the start of the loop |
+| Changing a note | edit the file; how it sounds still depends on what plays it | render again: parts whose inputs did not change can reuse their cached audio, and `compare` reports what changed |
 
 ## How it works
 
@@ -202,7 +207,7 @@ python -m pip install -r skills/music-production/requirements.txt
 
 The piano-roll video and picture also need Pillow, which the setup leaves to you: `python -m pip install pillow`.
 
-Windows x64 downloads pinned portable builds of FluidSynth and FFmpeg, and the Surge XT synthesizer and its effects (Surge XT Effects, from the same archive) with the plugin host that runs them (about 55 MB) and its 3,008 patches (about 217 MB); keep only the fifty curated patches with `--no-surge-catalog`, or leave out all of Surge with `--no-surge`:
+Windows x64 downloads pinned portable builds of FluidSynth and FFmpeg, and the Surge XT synthesizer and its effects (Surge XT Effects, from the same archive) with the plugin host that runs them (about 55 MB) and its 3,008 patches (about 217 MB); keep only a basic set of fifty, picked by measurement, with `--no-surge-catalog`, or leave out all of Surge with `--no-surge`:
 
 ```
 python skills/music-production/scripts/bootstrap.py --runtime <folder>/.runtime --config <folder>/local-config.json
@@ -271,11 +276,11 @@ Ask your agent in plain words:
 
 | Instruments | Banks | Licence |
 |---|---|---|
-| Pianos and keyboards | Steinway B, a Kawai grand, upright pianos, harpsichords, Yamaha TX81Z FM voices and a pipe organ from VCSL, by Versilian Studios; the Osiris Piano, recorded with and without the sustain pedal, by Karoryfer Samples | CC0 |
+| Pianos and keyboards | Steinway B, a Kawai grand, upright pianos, harpsichords, Yamaha TX81Z FM voices and a pipe organ from VCSL, by Versilian Studios; the Osiris Piano, recorded with and without the sustain pedal, by Versilian Studios and Karoryfer Samples | CC0 |
 | Orchestra | Strings (also by section, tremolo and pizzicato), brass, trombone, tuba, double bass, woodwinds, piccolo and glockenspiel from VSCO 2 Community Edition, by Versilian Studios; harp, mallets, tubular bells, timpani and orchestral percussion from VCSL; horn, bass trombone, clarinets, flutes, solo strings and percussion from the University of Iowa Electronic Music Studios | CC0; Iowa: free for any use without restrictions |
 | Band | FreePats FSBS electric guitars (two distorted, one clean, one recorded direct from the pickup); Bass YR, picked and finger, samples by Andrea Biasior; from Karoryfer Samples, Big Rusty Drums, a five-string bass, a pizzicato double bass, an archtop guitar, a baritone sax and a tuba; a solo cello by Karoryfer Lecolds and bigcat instruments; a nylon-string classical guitar from the University of Iowa Electronic Music Studios | CC0; Iowa: free for any use without restrictions |
 | Solo and world | Tenor sax, saxello, recorders, ocarina, harmonicas, folk harp, dan tranh, psaltery, kalimbas, balafon and world percussion from VCSL; an erhu; a tenor steel pan; a sung "ah" | CC0; steel pan: Unlicense |
-| Synthesizers | Built-in synthesizers and drum machines; Surge XT with its 3,008 factory and third-party patches, fifty of them curated, and Surge XT Effects; optional and installed by default | built in: MIT; Surge XT and Surge XT Effects: GPL-3.0-or-later, run by separate GPL programs |
+| Synthesizers | Built-in synthesizers and drum machines; Surge XT with its 3,008 factory and third-party patches, fifty of them picked by measurement, and Surge XT Effects; optional and installed by default | built in: MIT; Surge XT and Surge XT Effects: GPL-3.0-or-later, run by separate GPL programs |
 | Everything else | MuseScore MS Basic | MIT |
 
 Every recorded bank is CC0, free for any use without restrictions (the Iowa recordings) or dedicated to the public domain (the steel pan), so what you make with them needs no credit. Surge XT and Surge XT Effects are GPL-3.0-or-later and run only inside separate GPL programs of this project: `surge_host.py` and `surgefx_host.py` for a part of engine `surge` and a `mix.surge_fx` chain, and, where you configure them as VST3 plugins, the general host `vst3_host.py`, in which every VST3 plugin you configure runs; the GPL covers the programs, not the music they play. MS Basic, the General MIDI bank that other parts fall back to, is MIT: its notices go with copies and adaptations of the bank, and music played on it needs no credit either. [THIRD_PARTY.md](THIRD_PARTY.md) lists the sources and how we read each licence.
@@ -285,7 +290,7 @@ Every recorded bank is CC0, free for any use without restrictions (the Iowa reco
 <details>
 <summary><b>How well it works</b></summary>
 
-`selfcheck.py` runs 319 checks (247 without a renderer configuration), from MIDI round trips and archive safety to real renders. In its test piece, a one-note revision synthesizes one part again, and `compare` finds the change from that note on, in every file it reached and nowhere else. The older single-room mix reproduces an earlier release bit for bit. The loudness meter reads −3.01 LUFS for the BS.1770 reference tone. CI runs these checks, renders included, on Ubuntu with FluidSynth 2.3 and FFmpeg 6.1, on macOS with FluidSynth 2.6 and FFmpeg 9.0, and on Windows with the pinned FluidSynth 2.6.3 and FFmpeg 9.0.2 and with Surge XT.
+`selfcheck.py` runs 321 checks (249 without a renderer configuration), from MIDI round trips and archive safety to real renders. In its test piece, a one-note revision synthesizes one part again, and `compare` finds the change from that note on, in every file it reached and nowhere else. The older single-room mix reproduces an earlier release bit for bit. The loudness meter reads −3.01 LUFS for the BS.1770 reference tone. CI runs these checks, renders included, on Ubuntu with FluidSynth 2.3 and FFmpeg 6.1, on macOS with FluidSynth 2.6 and FFmpeg 9.0, and on Windows with the pinned FluidSynth 2.6.3 and FFmpeg 9.0.2 and with Surge XT.
 
 Whether the music is good is another matter, and only listening can tell. The pieces above are the best evidence this repository has.
 

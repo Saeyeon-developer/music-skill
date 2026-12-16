@@ -5,7 +5,7 @@ license: "MIT; scripts/surge_host.py, scripts/surgefx_host.py and scripts/vst3_h
 compatibility: "Python 3.10+ with NumPy. FluidSynth 2.x and FFmpeg 6 or newer: pinned portable builds on Windows x64, the system packages on Linux and macOS. Sound banks are downloaded once from this project's GitHub release (twenty-five built here, six repacked unchanged from FreePats), each checked against a pinned SHA-256, with each publisher's own download as the fallback. No GPU and no audio model. Needs a shell, internet access for the setup and a folder that persists (tested: Claude Code, Codex)."
 metadata:
   author: "owoevan-dev"
-  version: "0.16.0"
+  version: "0.16.1"
 ---
 
 # Music production
@@ -185,7 +185,7 @@ Read a guide when its row describes the task at hand; none needs reading in adva
 | Guide | Read when |
 |---|---|
 | [sound-selection.md](references/sound-selection.md) | choosing the patch or instrument for a part: a shortlist from the Surge catalog, hearing it in context |
-| [electronic-sounds.md](references/electronic-sounds.md) | a synth sound for a part in any style: by role on Surge XT and the built-in synth, the fifty curated patches |
+| [electronic-sounds.md](references/electronic-sounds.md) | a synth sound for a part in any style: by role on Surge XT and the built-in synth, the fifty patches picked by measurement |
 | [soundbanks.md](references/soundbanks.md) | instruments beyond the default General MIDI bank: the banks, their licences and sizes, configuring |
 | [soundbank-presets.md](references/soundbank-presets.md) | a bank's presets: programs, ranges, recorded dynamics, legato, the percussion kits' keys |
 | [soundbank-measurements.md](references/soundbank-measurements.md) | before writing a part on a bank: its measured attacks, levels, lengths and quirks |
