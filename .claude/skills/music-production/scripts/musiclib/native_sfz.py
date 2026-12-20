@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from . import audio, files
+from .codekey import code_digest
 from .played import TPQ, bend_events, cc_events, file_hash, performed, save_json
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -167,7 +168,7 @@ def dependencies(tracks):
                 raise ValueError(f"SFZ bank {inst.bank} does not match its manifest")
             checked[inst.bank] = installed
         data = dict(bank, tree_sha256=checked[inst.bank], preset=t['sfz'], mapping=inst.patch, version=manifest['version'],
-                    dll=manifest['dll_sha256'], worker=file_hash(HOST), adapter=file_hash(__file__))
+                    dll=manifest['dll_sha256'], worker=code_digest(HOST), adapter=code_digest(__file__))
         result[t['id']] = (root / inst.patch, data)
     return result
 

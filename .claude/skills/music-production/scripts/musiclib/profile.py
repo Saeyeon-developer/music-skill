@@ -203,11 +203,12 @@ def profile(p):
     sections = []
     for s in p.get('sections', []):
         lo, hi = clock.bar_beat(s['start_bar']), clock.bar_beat(s['start_bar'] + s['bars'])
-        density = {t['id']: round(sum(1 for n in t['notes'] if lo <= n['on'] < hi) / s['bars'], 2) for t in p['tracks']}
+        count = {t['id']: sum(1 for n in t['notes'] if lo <= n['on'] < hi) for t in p['tracks']}
         onsets = {tick(n['on']) for t in p['tracks'] if not unpitched(t) for n in t['notes'] if lo <= n['on'] < hi}
         span = clock.seconds(hi) - clock.seconds(lo)
         lead = [n['pitch'] for n in top_line(melody['notes']) if lo <= n['on'] < hi] if melody else []
-        sections.append({'section': s['id'], 'bars': s['bars'], 'notes_per_bar': density,
+        sections.append({'section': s['id'], 'bars': s['bars'], 'notes': sum(count.values()),
+                         'notes_per_bar': {k: round(v / s['bars'], 2) for k, v in count.items()},
                          'onsets_per_second': round(len(onsets) / span, 2) if span > 0 else None,
                          'melody_median': name(round(statistics.median(lead))) if lead else None,
                          'melody_high': name(max(lead)) if lead else None,

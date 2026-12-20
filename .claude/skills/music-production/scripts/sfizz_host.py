@@ -1,4 +1,5 @@
 """Isolated 48 kHz float renderer for the project-local sfizz C API."""
+import contextlib
 import ctypes as c
 import hashlib
 import json
@@ -92,5 +93,13 @@ def render(instrument, schedule, target):
         lib.sfizz_free(synth)
 
 
+def escape_unprintable():
+    """The isolated worker runs with -I, outside the musiclib import path."""
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, ValueError):
+            stream.reconfigure(errors='backslashreplace')
+
+
 if __name__ == '__main__':
+    escape_unprintable()
     render(*sys.argv[1:])

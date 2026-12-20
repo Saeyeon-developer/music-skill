@@ -94,6 +94,23 @@ def wanted(track):
     return 'dynamics' in perf or (perf.get('legato') or {}).get('mode') == 'crossfade'
 
 
+def by_takes(track):
+    """Whether a part's recorded dynamics play note by note, each on one take ("take", the default), or crossfade."""
+    return track['performance'].get('dynamics_mode', 'take') == 'take'
+
+
+def decodes(track, font_path):
+    """Whether making a part's take decodes samples of its bank.  Where its dynamics play by takes, the bank's layers are
+    measured against one another (layer_profile), and the takes of a compressed (lite) bank are Ogg Vorbis, which the
+    configuration's FFmpeg decodes: that FFmpeg then shapes the take, and the take's key holds it (render.take_programs).
+    A part that decodes nothing must not depend on it: an FFmpeg update would move its key, and the take of a varying
+    effect, which is kept under that key, would be made anew."""
+    if not track['notes'] or track.get('reverse') or not (wanted(track) and by_takes(track)):
+        return False
+    program, bank = (track.get('patch') or track).get('program', 0), sf2.read(font_path)
+    return any(sf2.compressed(bank['samples'][s]) for s in compared(bank, program, banks(font_path, program)[0])[1])
+
+
 def banks(font_path, program):
     """Banks of the dynamic layers (soft to loud) and of their legato versions on `program`."""
     have = set(preset_names(font_path))
@@ -412,18 +429,10 @@ def _envelope(x, rate):
     return 10 * np.log10(np.maximum(band / max(total, 1e-30), 1e-12)), 20 * np.log10(rms)
 
 
-def layer_profile(font_path, program, layers, ffmpeg=None, bank_sha256=None):
-    """What each recorded dynamic of `program` sounds like next to its neighbours, learned from the bank: for every root
-    key sampled on two neighbouring layers with different takes, the difference of their 1/3-octave envelopes (at equal
-    RMS), median over keys and smoothed across bands, clipped to +/-12 dB (`shape[k]`, from layer k to k + 1); and each
-    layer's median level against the loudest (`level_db`).  Cached per bank and program: by the bank's SHA-256 too
-    (0.13, C1), so a bank changed under the same path (a lite bank for a full one) is measured again.  The configuration's
-    FFmpeg (`ffmpeg`) decodes a compressed bank's takes."""
-    key = (str(font_path), bank_sha256, program, tuple(layers))
-    with _profile_lock:
-        if key in _profiles:
-            return _profiles[key]
-    bank = sf2.read(font_path)
+def compared(bank, program, layers):
+    """What layer_profile compares of a preset's recorded dynamics: for each layer {root key: (sample, attenuation)}, and
+    the samples it measures, those of two neighbouring layers, or of a layer and the loudest, that differ at a root.
+    Layers that share their takes are not measured."""
     takes = []
     for b in layers:
         preset = next(x for x in bank['presets'] if x['bank'] == b and x['program'] == program)
@@ -433,13 +442,33 @@ def layer_profile(font_path, program, layers, ffmpeg=None, bank_sha256=None):
                 continue
             for z in bank['instruments'][pz['target']]['zones']:
                 sid = z['target']
-                # a stereo pair is measured on its left channel (the type without SF3's compression bit, C1)
+                # a stereo pair is measured on its left channel (the type without SF3's compression bit)
                 if sid is None or sf2.stereo_type(bank['samples'][sid]) == 2:
                     continue
                 root = z['gens'].get(58, bank['samples'][sid]['root'])
-                roots.setdefault(root, (sid, z['gens'].get(48, 0) * sf2.EMU_ATTENUATION / 10))  # dB as FluidSynth plays it
+                # dB as FluidSynth plays it
+                roots.setdefault(root, (sid, z['gens'].get(48, 0) * sf2.EMU_ATTENUATION / 10))
         takes.append(roots)
+    against = [(one, other) for k, one in enumerate(takes) for other in (*takes[k + 1 : k + 2], takes[-1])]
+    apart = [(one[root][0], other[root][0]) for one, other in against for root in one.keys() & other.keys()]
+    return takes, {s for a, b in apart if a != b for s in (a, b)}
+
+
+def layer_profile(font_path, program, layers, ffmpeg=None, bank_sha256=None):
+    """What each recorded dynamic of `program` sounds like next to its neighbours, learned from the bank: for every root
+    key sampled on two neighbouring layers with different takes, the difference of their 1/3-octave envelopes (at equal
+    RMS), median over keys and smoothed across bands, clipped to +/-12 dB (`shape[k]`, from layer k to k + 1); and each
+    layer's median level against the loudest (`level_db`).  Cached per bank and program: by the bank's SHA-256 too, so a
+    bank changed under the same path (a lite bank for a full one) is measured again.  The configuration's FFmpeg
+    (`ffmpeg`) decodes a compressed bank's takes; two configurations in one process are kept apart by it."""
+    key = (str(font_path), bank_sha256, program, tuple(layers), str(ffmpeg))
+    with _profile_lock:
+        if key in _profiles:
+            return _profiles[key]
+    bank = sf2.read(font_path)
+    takes, _ = compared(bank, program, layers)
     measured = {}
+
     def measure(sid):
         if sid not in measured:
             s = bank['samples'][sid]
@@ -604,7 +633,7 @@ def render(project, track, clock, cfg, font, folder, raw):
         for n, s in zip(attacks, variation.round_robin_shifts(attacks, variation.key_samples(font['path'], layers[0], program),
                                                              offset=offset, history=history, again=again)):
             n['rr_shift'] = s
-    if track['performance'].get('dynamics_mode', 'take') == 'take':
+    if by_takes(track):
         return render_takes(project, track, clock, cfg, font, folder, raw, layers, legato, crossfade, notes, bends, program)
     renders = {}
     for k, bank in enumerate(layers):

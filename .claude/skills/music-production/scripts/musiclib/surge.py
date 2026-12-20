@@ -203,14 +203,14 @@ def dependencies(cfg, track):
     installed is not reused once it is, and the catalog's transpose, so that a take played at an octave the catalog has
     since corrected is not reused either (0.13, D3)."""
     found = entry(track['surge']['preset'])
-    from .played import file_hash
+    from .codekey import code_digest
     try:
         locate(cfg, track)
         plays = 'Surge XT'
     except Unavailable as why:
         plays = 'fallback: ' + str(why)
     return {'plays': plays, 'surge': (cfg.get('surge') or {}).get('sha256'), 'pedalboard': (cfg.get('pedalboard') or {}).get('sha256'),
-            'patch': found['sha256'], 'fallback': fallback_track(track)['synth']['preset'], 'host': file_hash(SCRIPTS / 'surge_host.py'),
+            'patch': found['sha256'], 'fallback': fallback_track(track)['synth']['preset'], 'host': code_digest(SCRIPTS / 'surge_host.py'),
             'transpose': found.get('transpose', 0)}
 
 

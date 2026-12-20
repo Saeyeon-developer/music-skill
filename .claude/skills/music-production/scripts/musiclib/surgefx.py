@@ -26,6 +26,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from .codekey import code_digest
 
 TABLE_FILE = Path(__file__).resolve().parents[2] / 'references' / 'surge-fx.json'
 HOST = Path(__file__).resolve().parents[1] / 'surgefx_host.py'
@@ -236,7 +237,7 @@ def identity(track, cfg):
         state, reason = 'bypassed', str(e)
     board = (cfg or {}).get('pedalboard') or {}
     return {'state': state, 'reason': reason, 'plugin': ((cfg or {}).get('surge_fx') or {}).get('sha256'),
-            'pedalboard': board.get('record_sha256') or board.get('sha256'), 'host': file_hash(HOST),
+            'pedalboard': board.get('record_sha256') or board.get('sha256'), 'host': code_digest(HOST),
             'table': file_hash(TABLE_FILE), 'chain': host_chain(track)}
 
 
@@ -258,7 +259,8 @@ def _take_key(x, track, cfg):
     from .played import file_hash
     board = (cfg or {}).get('pedalboard') or {}
     ident = {'chain': host_chain(track), 'plugin': ((cfg or {}).get('surge_fx') or {}).get('sha256'),
-             'pedalboard': board.get('record_sha256') or board.get('sha256'), 'host': file_hash(HOST), 'table': file_hash(TABLE_FILE)}
+             'pedalboard': board.get('record_sha256') or board.get('sha256'), 'host': code_digest(HOST),
+             'module': code_digest(__file__), 'table': file_hash(TABLE_FILE)}
     h = hashlib.sha256(json.dumps(ident, sort_keys=True, ensure_ascii=False).encode('utf-8'))
     h.update(np.ascontiguousarray(x, dtype='<f4').tobytes())
     return h.hexdigest()

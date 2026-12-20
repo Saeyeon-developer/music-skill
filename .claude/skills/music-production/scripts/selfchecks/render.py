@@ -397,8 +397,9 @@ def define(S):
         assert key(p)!=key(q) and key(p)==key(r)
         # A Surge part's key also holds the host program that plays it.
         from musiclib import surge
+        from musiclib.codekey import code_digest
         st=copy.deepcopy(p['tracks'][0]);st.update(engine='surge',surge={'preset':'juno_60_strings'})
-        assert surge.dependencies({},st)['host']==file_hash(SCRIPTS/'surge_host.py')
+        assert surge.dependencies({},st)['host']==code_digest(SCRIPTS/'surge_host.py')
         return {'sections_moved':'new key','mix_changed':'same key'}
     def mono_lines():
         from musiclib import synth

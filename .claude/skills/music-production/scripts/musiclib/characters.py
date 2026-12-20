@@ -30,6 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from . import files, sf2
+from .codekey import code_digest
 from .model import digest, file_hash, save_json
 
 CACHE = 'character-bank-2'
@@ -475,16 +476,37 @@ def take_seed(words, params):
                                          + json.dumps(params, sort_keys=True).encode('utf-8')).digest()[:8], 'big')
 
 
+def reference(makeover_name):
+    """What a makeover reads of another bank: the preset the table names and the settings its takes are read with, or
+    None where it reads none.  The bank's key holds both, beside that bank's SHA-256."""
+    preset = table()['makeovers'].get(makeover_name or '', {}).get('needs')
+    return {'preset': preset, 'family': table()['families']['erhu']} if preset else None
+
+
 def key_of(source, keep_names, params, family_name, decoder=None, needs=None):
     """The entry's whole key: what the small bank depends on (the resolved parameters, so parts that resolve alike share
-    one bank, and the model's and this module's code), for a compressed source the FFmpeg that decodes it (b013a: two
-    decoders gave two banks under one key), and for a makeover its code and the bank it reads (`needs`: its SHA-256)."""
+    one bank, and the code as Python parses it: this module's, the model's and that of sf2.py, which reads the takes and
+    writes the bank), for a compressed source the FFmpeg that decodes it (two decoders gave two banks under one key), and
+    for a makeover its code and what it reads of another bank (`needs`: the bank's SHA-256; `reference`)."""
     here = Path(__file__)
-    key = {'cache': CACHE, 'source_sha256': source['sha256'], 'presets': keep_names, 'params': params,
-           'family': family_name, 'table_family': table()['families'][family_name],
-           'code': file_hash(here), 'model': file_hash(here.with_name('sms.py')), 'decoder': decoder}
+    key = {
+        'cache': CACHE,
+        'source_sha256': source['sha256'],
+        'presets': keep_names,
+        'params': params,
+        'family': family_name,
+        'table_family': table()['families'][family_name],
+        'decoder': decoder,
+        'code': code_digest(here),
+        'model': code_digest(here.with_name('sms.py')),
+        'banks': code_digest(here.with_name('sf2.py')),
+    }
     if params.get('makeover'):
-        key.update(makeover_code=file_hash(here.with_name('makeover.py')), needs=needs)
+        key.update(
+            makeover_code=code_digest(here.with_name('makeover.py')),
+            needs=needs,
+            reference=reference(params['makeover']),
+        )
     return digest(key)
 
 

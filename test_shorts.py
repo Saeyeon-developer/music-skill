@@ -1,4 +1,6 @@
 """Shorts regression checks. Set SHORTS_RENDER_TEST=1 to exercise the installed banks."""
+import io
+import json
 import os
 import runpy
 import sys
@@ -7,6 +9,7 @@ import unittest
 import numpy as np
 from unittest.mock import patch
 from copy import deepcopy
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import shorts_mix as mix
@@ -36,6 +39,65 @@ def fixture(varied=True, meter=(4, 4)):
 
 
 class ShortsTests(unittest.TestCase):
+    def test_render_code_keys(self):
+        from musiclib import codekey, render
+
+        code = codekey.digest_of(b'def play(x): return x * 2\n')
+        self.assertEqual(code, codekey.digest_of(
+            b'# volume\r\ndef play(x):\r\n    """Gain."""\r\n    return x*2\r\n'))
+        self.assertNotEqual(code, codekey.digest_of(b'def play(x): return x * 3\n'))
+        modules = render.module_closure(render.SYNTHESIS)
+        self.assertIn('rawtake.py', modules)
+        self.assertNotIn('render.py', modules)
+        self.assertNotIn('native_sfz.py', modules)
+
+    def test_decoder_and_amp_keys(self):
+        from musiclib import amp, layered, render
+
+        cfg = {'fluidsynth': {'sha256': 'player'}, 'ffmpeg': {'sha256': 'decoder'}}
+        font = {'sha256': 'bank', 'path': 'bank.sf3'}
+        song = fixture()
+        track = song['tracks'][0]
+        self.assertNotIn('decoder', render.take_programs(cfg, track, font))
+        with patch.object(layered, 'decodes', return_value=True):
+            self.assertEqual(render.take_programs(cfg, track, font)['decoder'], 'decoder')
+        self.assertEqual(render.take_programs({}, {'engine': 'sfz'}, None), {})
+        track['mix']['amp'] = {'voice': 'crunch'}
+        with patch.object(audio, 'soundfont_for', return_value=('demo', font)), \
+                patch.object(amp, 'bank_gain_db', side_effect=[0, 3]):
+            def stem():
+                return render.stem_identity(song, track, 'take', 'raw', 48000, 'code', cfg)
+            self.assertNotEqual(stem(), stem())
+
+    def test_loop_ignores_noise_pitch(self):
+        from musiclib import loop
+
+        song = Song('Sweep', 4, 120)
+        song.section('a', 4)
+        song.part('fall', 'texture', engine='synth', synth={'preset': 'downlifter'}).note(1, 1, 60, 1)
+        song.project['loop'] = {'start_bar': 0}
+        model.validate(song.project)
+        seam = loop.seam(song.project, model.Clock(song.project))
+        self.assertEqual(seam['timbre']['entering'], ['fall'])
+        self.assertEqual(seam['pitch']['after'], [])
+
+    def test_profile_output_includes_sections(self):
+        import studio
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source, report = Path(tmp)/'song.json', Path(tmp)/'profile.json'
+            model.save_json(source, fixture())
+            args = studio.build_parser().parse_args(['profile', str(source), '--output', str(report)])
+            with redirect_stdout(io.StringIO()) as captured:
+                studio.main(args)
+            brief = json.loads(captured.getvalue())['sections']
+            full = files.read_json(report)
+            self.assertEqual([s['section'] for s in brief], ['a', 'b'])
+            self.assertEqual(sum(s['notes'] for s in full['sections']), full['notes'])
+            for summary, section in zip(brief, full['sections']):
+                self.assertEqual(summary['notes_per_bar'], section['notes'] / section['bars'])
+                self.assertEqual(summary['phrases'], section['melody']['phrases'])
+
     def test_pulse_and_breath(self):
         song = Song('Pulse',4,120,performance={'version':2})
         song.section('a',4)

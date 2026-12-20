@@ -28,7 +28,8 @@ import shutil
 import threading
 import time
 import numpy as np
-from . import bankcheck, audio, characters, drums, files, layered, midi, perform, production, stage, surge, surgefx, synth, variation
+from . import bankcheck, audio, characters, files, layered, midi, perform, production, rawtake, stage, surge, surgefx, synth
+from .codekey import code_digest
 from .model import Clock, load_project, validate, save_json, sounded, digest, file_hash
 
 def retrigger_trims(t,clock):
@@ -39,8 +40,8 @@ def retrigger_trims(t,clock):
 def engine_hash():
     """The renderer's code: every musiclib module and the two Surge hosts the renderer starts."""
     scripts=Path(__file__).resolve().parents[1]
-    return digest({**{p.name:file_hash(p) for p in Path(__file__).parent.glob('*.py')},
-                   **{name:file_hash(scripts/name) for name in ('surge_host.py','surgefx_host.py')}})
+    return digest({**{p.name:code_digest(p) for p in Path(__file__).parent.glob('*.py')},
+                   **{name:code_digest(scripts/name) for name in ('surge_host.py','surgefx_host.py')}})
 
 def _memory(free):
     """Bytes of memory free for new work (`free`), or installed; None where it cannot be read (macOS: half its installed
@@ -99,31 +100,6 @@ ENGINE_COPIES={'drum_synth':3.5,'noise':4.9,'layered':5.2}  # layered: two layer
 ADDITIVE_COPIES,ADDITIVE_HELD_COPIES=1.5,5.1  # eighths; a note held through the whole song adds the second
 SYNTH_COPIES,SYNTH_PER_HELD_SECOND=2.5,3.0e7  # eighths; each second of its longest voice adds 30 MB (trance_pad)
 PART_OVERHEAD=2.5e8  # our allowance for the rest: the interpreter's own work, the MIDI, an FFmpeg pass
-
-REVERSE_FADE_S=.02  # the reversed ring starts from its level at the note's end: a 20 ms fade-in keeps it from clicking
-
-def reversed_notes(p,t,clock,cfg,font,folder,out):
-    """A sampled part whose notes play backwards (`reverse: true`): each note rendered alone at its written time, held
-    for its written length, on the beat (no timing deviation) and at full gate, and the first `duration` of its sound,
-    attack and ring, reversed into the span the note sat in, so it swells and stops on the note's end: a crash cymbal
-    reversed into a downbeat, as tape reversal made it.  A note held longer takes more of the ring.  Swing, the part's
-    offset, bends and controllers are left out: the reversed sound fills the written span exactly."""
-    frames=round((clock.end+clock.tail)*audio.RATE);mix=np.zeros((frames,2),dtype=np.float64)
-    fade=max(1,round(REVERSE_FADE_S*audio.RATE))
-    for k,n in enumerate(sorted(t['notes'],key=lambda n:(n['on'],n['id']))):
-        played={**t['performance']['notes'][n['id']],'timing_ms':0,'gate':1.0}
-        perf={k2:v for k2,v in t['performance'].items() if k2 not in ('swing','offset_ms','bend','cc')}
-        one={**t,'notes':[n],'performance':{**perf,'notes':{n['id']:played},'cc':[]}}
-        mid,wav=folder/f'reverse_{k}.mid',folder/f'reverse_{k}.wav'
-        midi.write(p,mid,[one],single_stem=True,render=True)
-        audio.fluidsynth(cfg,font['path'],mid,wav,folder,label=f'fluidsynth_reverse_{k}')
-        x,_=audio.read_wav(wav);a=round(clock.seconds(n['on'])*audio.RATE);b=min(frames,round(clock.seconds(n['on']+n['duration'])*audio.RATE))
-        seg=np.array(x[a:b],dtype=np.float64)[::-1];del x
-        ramp=np.linspace(0,1,min(fade,len(seg)))[:,None];seg[:len(ramp)]*=ramp
-        mix[a:a+len(seg)]+=seg
-        for f in (mid,wav):f.unlink()
-    audio.write_wav(out,mix.astype(np.float32))
-
 
 def part_memory(t,clock,frames,font,surge_plays=False):
     """Bytes a part is expected to hold at its peak, its synthesis or its processing, whichever is more.  A Surge part
@@ -184,6 +160,16 @@ class MemoryBudget:
             with self.ready:
                 self.used-=amount;self.ready.notify_all()
 
+def take_programs(cfg, t, font):
+    """Include the decoder only when recorded dynamics actually read compressed takes."""
+    if t['engine'] == 'sfz':
+        return {}
+    deps = {'fluidsynth': cfg['fluidsynth']['sha256'], 'soundfont': font['sha256'] if font else None}
+    if t['engine'] == 'soundfont' and layered.decodes(t, font['path']):
+        deps['decoder'] = cfg['ffmpeg']['sha256']
+    return deps
+
+
 def synthesis_identity(p,clock,t,deps,renderer,performance=None):
     """What a part's raw synthesis depends on, hashed into its cache key: the clock and the tempo as played (phrase
     rubato slows into section boundaries, so moving a section changes it), the part without its mix, the configured
@@ -241,7 +227,12 @@ def stem_identity(p,t,key,raw_sha256,frames,code_hash,cfg):
     song's length, the part a duck follows (its notes as played), the renderer's code, FFmpeg and NumPy."""
     by=(t['mix'].get('duck') or {}).get('by')
     source=next((x for x in p['tracks'] if x['id']==by),None) if by else None
-    return {'stem':2,'synthesis':key,'raw_sha256':raw_sha256,'mix':{k:v for k,v in t['mix'].items() if k not in MIXER_ONLY},
+    amped = {}
+    if t['mix'].get('amp'):
+        from . import amp
+        font = audio.soundfont_for(cfg,t)[1] if t['engine']=='soundfont' else None
+        amped['amp_bank_gain_db'] = amp.bank_gain_db(t, font)
+    return {'stem':2,**amped,'synthesis':key,'raw_sha256':raw_sha256,'mix':{k:v for k,v in t['mix'].items() if k not in MIXER_ONLY},
             'frames':frames,'ducked_by':{k:v for k,v in source.items() if k!='mix'} if source else None,
             'renderer':code_hash,'ffmpeg':cfg['ffmpeg']['sha256'],'numpy':np.__version__,
             **({'surge_fx':surgefx.identity(t,cfg)} if t['mix'].get('surge_fx') else {})}
@@ -333,21 +324,61 @@ def check_entry(folder):
         raise ValueError(f'Cache entry {folder} holds {odd[0].name}, a link or a file with another name; remove the entry '
                          'and render again')
 
-SYNTHESIS=('played.py','midi.py','audio.py','layered.py','strung.py','sf2.py','synth.py','drums.py','variation.py','surge.py','wavfile.py')
+SYNTHESIS = (
+    'rawtake.py',
+    'played.py',
+    'midi.py',
+    'audio.py',
+    'layered.py',
+    'strung.py',
+    'sf2.py',
+    'synth.py',
+    'drums.py',
+    'variation.py',
+    'surge.py',
+    'wavfile.py',
+)
 
-def module_closure(names):
-    """The musiclib modules `names` import, directly or through one another, with themselves: the code a cached
-    synthesis depends on (a noise part's vinyl reaches vinyl.py and measure.py this way; 0.11 moved it out of
+
+def siblings(node):
+    """The modules of musiclib an import statement reads, in whichever form it stands: `from . import x`, `from .x import y`,
+    `import musiclib.x`, `from musiclib import x`, `from musiclib.x import y`.  Of any other node, none."""
+    if isinstance(node, ast.ImportFrom):
+        home = ('musiclib.' if node.level else '') + (f'{node.module}.' if node.module else '')
+        named = [home + a.name for a in node.names]
+    else:
+        named = [a.name for a in node.names] if isinstance(node, ast.Import) else []
+    return {n.split('.')[1] for n in named if n.startswith('musiclib.')}
+
+
+def module_closure(names, here=Path(__file__).parent):
+    """The modules of `here`, musiclib, that `names` import, directly or through one another, with themselves: the code
+    a cached synthesis depends on (a noise part's vinyl reaches vinyl.py and measure.py this way; 0.11 moved it out of
     production.py, the mix's processing, which the closure no longer holds)."""
-    here=Path(__file__).parent;seen=set();todo=list(names)
+    seen = set()
+    todo = list(names)
     while todo:
-        name=todo.pop()
-        if name in seen or not (here/name).is_file():continue
+        name = todo.pop()
+        if name in seen or not (here / name).is_file():
+            continue
         seen.add(name)
-        for node in ast.walk(ast.parse((here/name).read_text(encoding='utf-8'))):
-            if isinstance(node,ast.ImportFrom) and node.level==1:
-                todo+=[node.module.split('.')[0]+'.py'] if node.module else [a.name+'.py' for a in node.names]
+        for node in ast.walk(ast.parse((here / name).read_bytes())):
+            todo += [f'{m}.py' for m in siblings(node)]
     return sorted(seen)
+
+
+def synthesis_hash():
+    """What every part's take depends on beside its own score, programs and bank, hashed into its cache key: the code its
+    synthesis runs, as Python parses it, and the preset files the built-in synth and the Surge parts read."""
+    here = Path(__file__).parent
+    return digest(
+        {
+            **{n: code_digest(here / n) for n in module_closure(SYNTHESIS)},
+            'synth-presets': file_hash(synth.PRESETS_FILE),
+            'surge-presets': file_hash(surge.PRESETS_FILE),
+        }
+    )
+
 
 def stopped(folder):
     """Why the render in `folder` stopped before it finished (the error its report.json gives), or None."""
@@ -504,9 +535,7 @@ def _render(project_file,output,config_file,cache,resume,jobs,draft,claim,quiet,
     too_large(p,clock,round((clock.end+clock.tail)*audio.RATE),characters.sized_fonts(p,fonts) if with_character else fonts,total_memory(),surge_deps)
     project_key=digest(authored);marker=output/'render_input.json'
     code_hash=engine_hash()
-    # A cached part depends on the code its synthesis runs and on the preset files the built-in synth and Surge parts read.
-    synthesis_hash=digest({**{n:file_hash(Path(__file__).with_name(n)) for n in module_closure(SYNTHESIS)},
-                           'synth-presets':file_hash(synth.PRESETS_FILE),'surge-presets':file_hash(surge.PRESETS_FILE)})
+    synthesis_code=synthesis_hash()
     resumed=files.occupied(output)
     if resumed:
         if not resume:raise ValueError('Output exists; choose a fresh directory or resume the same project')
@@ -610,10 +639,10 @@ def _render(project_file,output,config_file,cache,resume,jobs,draft,claim,quiet,
         font_name,font=audio.soundfont_for(cfg,t) if t['engine']=='soundfont' else (None,None)
         configured=font
         if t['id'] in derived:font=derived[t['id']]   # its own small bank: what it plays, and what its take depends on
-        deps={'fluidsynth':cfg['fluidsynth']['sha256'],'soundfont':font['sha256'] if font else None}
+        deps=take_programs(cfg,t,font)
         if t['engine']=='surge':deps['surge']=surge_deps[t['id']]
-        if t['engine']=='sfz':deps={'sfizz':sfz_deps[t['id']][1]}
-        identity=synthesis_identity(p,clock,t,deps,synthesis_hash,perform.identity(performed,t['id']))
+        if t['engine']=='sfz':deps['sfizz']=sfz_deps[t['id']][1]
+        identity=synthesis_identity(p,clock,t,deps,synthesis_code,perform.identity(performed,t['id']))
         whole=digest(identity);key=whole[:ENTRY_KEY];folder=cache/key
         if files.linked(folder):raise ValueError(f'Cache entry {folder} is a link; remove it and render again')
         raw=folder/'raw.wav';receipt=folder/'receipt.json'
@@ -662,44 +691,11 @@ def _render(project_file,output,config_file,cache,resume,jobs,draft,claim,quiet,
                 # Synthesized into a new file of its own (musiclib.files), which then takes raw.wav's place whole.
                 fresh=files.stage_name(raw,'.wav')
                 try:
-                    if not t['notes']:
-                        audio.write_wav(fresh,np.zeros((frames,2),dtype=np.float32))
-                        if t.get('strings'):
-                            from . import strung
-                            save_json(folder/'strung.json',strung.empty())
-                    elif t['engine']=='soundfont' and t.get('reverse'):reversed_notes(p,t,clock,cfg,font,folder,fresh)
-                    elif t['engine']=='soundfont' and t.get('strings'):
-                        # Played by string (musiclib/strung.py): passes of the ordinary synthesis, summed.
-                        from . import strung
-                        save_json(folder/'strung.json',strung.render(p,t,clock,cfg,font,folder,fresh))
-                    elif t['engine']=='soundfont' and layered.wanted(t):layered.render(p,t,clock,cfg,font,folder,fresh)
-                    elif t['engine']=='soundfont':
-                        # The synthesis MIDI applies the track's render patch/key map; the exported part MIDI does not.
-                        patch=t.get('patch') or {'bank':t.get('bank',0),'program':t.get('program',0)}
-                        keys=variation.key_samples(font['path'],patch.get('bank',0),patch.get('program',0)) if t['performance'].get('round_robin') else None
-                        # Each hit of a drum part takes one of the bank's recorded takes unless round_robin is set false.
-                        cycles=variation.velocity_cycles(font['path'],patch.get('bank',0),patch.get('program',0)) if t.get('drums') and t['performance'].get('round_robin',True) is not False else None
-                        synth_midi=folder/'synth.mid';midi.write(p,synth_midi,[t],single_stem=True,render=True,keys=keys,cycles=cycles)
-                        audio.fluidsynth(cfg,font['path'],synth_midi,fresh,folder)
-                    elif t['engine']=='sfz':native_sfz.render(t,clock,frames,sfz_deps[t['id']][0],folder,fresh)
-                    elif t['engine']=='additive':audio.synthesize(p,t,fresh)
-                    elif t['engine']=='synth':synth.render(p,t,fresh,clock)
-                    elif t['engine']=='surge':
-                        # Surge XT when it is installed; otherwise the part's fallback preset on the built-in synth.
-                        played={'preset':t['surge']['preset']}
-                        try:played.update(surge.render(p,t,fresh,folder,cfg) or {});played['rendered_with']='Surge XT'
-                        except surge.Unavailable as e:
-                            fallback=surge.fallback_track(t);synth.render(p,fallback,fresh,clock)
-                            played.update(rendered_with='built-in synth',fallback=fallback['synth']['preset'],reason=str(e))
-                            # 0.12 (B5, 0.11.0's #2): Surge XT was there to play it and failed this time: the fallback's
-                            # take serves this render and is not kept under the plugin's key (no receipt), so the next
-                            # render tries the plugin again; the receipt says what was expected and what played.
-                            if deps['surge'].get('plays')=='Surge XT':
-                                fell_back=True
-                                played.update(expected='Surge XT',not_kept='the plugin failed for the moment; the next render tries it again')
-                        save_json(folder/'surge.json',played)
-                    elif t['engine']=='drum_synth':drums.render(p,t,fresh,clock)
-                    else:audio.noise_fx(p,t,fresh)
+                    if t['engine']=='sfz' and t['notes']:
+                        native_sfz.render(t,clock,frames,sfz_deps[t['id']][0],folder,fresh)
+                    else:
+                        fell_back = not rawtake.make(p,t,clock,cfg,font,folder,fresh,frames,
+                                                     plays=deps.get('surge',{}).get('plays'))
                     files.replace(fresh,raw)
                 except BaseException:
                     with contextlib.suppress(OSError):fresh.unlink()

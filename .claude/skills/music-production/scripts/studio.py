@@ -449,7 +449,31 @@ def main(args):
         if not args.output:print(json.dumps(r,ensure_ascii=True,indent=1));return
         fresh(args.output);save_json(args.output,r,new=True)
         brief={k:{f:v.get(f) for f in ('notes_per_bar','register','rhythm_repeat_pct','offbeat_onsets_pct') if f in v}|({'top_line':{f:v['top_line'][f] for f in ('mean_abs_interval','leaps_pct','recurring_cells_pct')}} if v.get('top_line') else {}) for k,v in r['parts'].items()}
-        print(json.dumps({'output':str(args.output),'seconds':r['seconds'],'notes_per_bar':r['notes_per_bar'],'parts':brief},ensure_ascii=True));return
+        print(
+            json.dumps(
+                {
+                    'output': str(args.output),
+                    'seconds': r['seconds'],
+                    'notes_per_bar': r['notes_per_bar'],
+                    'parts': brief,
+                    'sections': [
+                        {
+                            'section': s['section'],
+                            'notes_per_bar': round(s['notes'] / s['bars'], 2),
+                            'onsets_per_second': s['onsets_per_second'],
+                            'melody_median': s['melody_median'],
+                            **{
+                                f: (s['melody'] or {}).get(f)
+                                for f in ('phrases', 'longest_without_breath_beats', 'bars_restated')
+                            },
+                        }
+                        for s in r['sections']
+                    ],
+                },
+                ensure_ascii=True,
+            )
+        )
+        return
     if args.command=='review':
         from musiclib.review import review
         from musiclib.audio import load_config
