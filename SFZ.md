@@ -69,7 +69,7 @@ vibes = song.part('vibes', 'melody', 'vcsl 0:11')
 
 - 신호는 악기별로 다르다. CC1을 모든 악기의 강약으로 복사하지 않는다. SFZ 트랙은 음 세기, 길이, 연주 시점, 지정한 CC와 피치 벤드를 직접 사용한다. SoundFont 전용 `legato`, `round_robin`, `strings`, `key_map`, `dynamics` 설정을 옮기지 않는다.
 - `composition.mid`는 악보와 연주 정보를 교환하는 용도다. 외부 MIDI 플레이어는 SFZ 음원을 함께 불러오지 않는다. 최종 음색은 WAV로 확인한다.
-- 기존 `vcsl-b14.sf2`의 스타인웨이는 A#5와 B5의 고역이 이웃 음보다 강하다. [원본 0.16.1](CHANGELOG.md)의 수정은 b15 음원에 들어 있다. 코드만 업데이트해도 설치된 b14와 기존 곡의 음원 설정은 유지된다.
+- 스타인웨이 B(`vcsl 0:0`)는 A#5와 B5의 강한 고역을 보정한 [원본 0.16.1](CHANGELOG.md)의 정식 뱅크 `vcsl-b15.sf2`를 쓴다. 재설치할 때는 `skills/music-production/scripts/fetch_soundbanks.py`의 `--only vcsl --tier full`을 사용한다. 쇼츠판에 포함된 설치 스크립트는 b14를 지정한다. 쇼츠판 `studio.py doctor --config music-config.json`에서 `SoundFont vcsl | build b15`를 확인한다.
 - VCSL, VSCO 등 기존 음원도 계속 쓴다. 밝은 소리가 필요하면 기존 그랜드 피아노를, 부드러운 드럼이 필요하면 Swirly를 선택하는 식으로 섞는다. 개별 뱅크에 지정된 강약과 반복 녹음이 서로 다르다. 캐시 없이 새로 연주하면 같은 MIDI에서도 다른 테이크가 나올 수 있다.
 - 지원하는 것은 등록된 프리셋이다. 임의 SFZ 경로는 악보에 넣을 수 없다. [sfizz API](https://github.com/sfztools/sfizz/blob/1.2.3/src/sfizz.h)를 별도 Python 프로세스에서 호출해 48kHz 스테레오 32비트 부동소수점으로 합성하고 기존 엔진으로 믹싱한다. 현재 Windows x64 전용이다.
 
