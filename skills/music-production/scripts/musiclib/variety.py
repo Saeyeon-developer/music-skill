@@ -1,4 +1,4 @@
-"""Variety for the parts the characters do not reach (0.13, D1): a piece's own pick among presets the guides give as
+"""Variety for the parts the characters do not reach: a piece's own pick among presets the guides give as
 equivalents for one job, and its own small colour.  Builder side only (`Song.part(..., vary=<family>)`): it writes the
 part's preset and a `mix.eq`, ordinary fields the render plays as written; a preset or an EQ the script names wins.
 
@@ -18,12 +18,16 @@ The equivalents, as the guides name them for a style:
 The pick is drawn from the piece's title and the part's id among the equivalents the configuration has; a short list
 can give two pieces the same one.  The colour is three peaking bands at 120 Hz, 1 kHz and 5 kHz, each from -1.5 to +1.5
 dB drawn the same way (the skill's choice); no reverb space is drawn, so the role's own stays."""
+
 import hashlib
 import json
 
 EQUIVALENTS = {
-    'bass': [('bass_darkblack 0:33', ('rock', 'pop', 'jpop')), ('bass_pick 0:0', ('rock', 'pop', 'jpop')),
-             ('bass_finger 0:0', ('jpop/anime-opening',))],
+    'bass': [
+        ('bass_darkblack 0:33', ('rock', 'pop', 'jpop')),
+        ('bass_pick 0:0', ('rock', 'pop', 'jpop')),
+        ('bass_finger 0:0', ('jpop/anime-opening',)),
+    ],
     'guitar_distorted': [('fsbs_dist1 0:0', ('rock', 'pop/ballad')), ('fsbs_dist2 0:0', ('rock', 'pop/ballad'))],
     'guitar_clean': [('fsbs_clean 0:0', ('rock', 'pop')), ('guitar_shiny 0:26', ('pop',))],
     'kit': [('rusty 0:0', None)],
@@ -35,7 +39,7 @@ EQ_BANDS = (120, 1000, 5000)
 
 def _timbre(style):
     """The entry ("family/sub-style") that governs a project's timbre, as styles.governing reads it: the one its `style`
-    borrows for `timbre`, else its primary; None without a style (b013d: a lo-fi piece borrowing rock's timbre found no
+    borrows for `timbre`, else its primary; None without a style (a lo-fi piece borrowing rock's timbre found no
     bass, the primary alone being read)."""
     if isinstance(style, dict):
         borrowed = style.get('borrow')
@@ -56,7 +60,12 @@ def _fits(styles, style):
 
 def _draw(seed, *names):
     """A number in [0, 1) from a hash of the seed and names."""
-    return int.from_bytes(hashlib.sha256(json.dumps([seed, *names], ensure_ascii=False).encode('utf-8')).digest()[:8], 'big') / 2 ** 64
+    return (
+        int.from_bytes(
+            hashlib.sha256(json.dumps([seed, *names], ensure_ascii=False).encode('utf-8')).digest()[:8], 'big'
+        )
+        / 2**64
+    )
 
 
 def families():
@@ -74,7 +83,10 @@ def choose(config, family, style, seed):
         rows = [r for r in UPRIGHTS[0] if r.split()[0] in have]
         if rows:
             pick = rows[int(_draw(seed, family) * len(rows))]
-            return pick, ('piano', f'the piece is built on an upright\'s sound (variety, seed {json.dumps(seed, ensure_ascii=False)})')
+            return pick, (
+                'piano',
+                f"the piece is built on an upright's sound (variety, seed {json.dumps(seed, ensure_ascii=False)})",
+            )
     rows = [r for r, styles in EQUIVALENTS[family] if _fits(styles, style) and r.split()[0] in have]
     if not rows:
         return None

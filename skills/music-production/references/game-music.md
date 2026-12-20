@@ -12,7 +12,7 @@ Contents: [Brief](#brief) · [The loop point](#the-loop-point) · [Repetition](#
 
 Settle these from the request; what it leaves open is decided after the piece's words are drawn (SKILL.md, steps 1 and 2), and said so:
 
-- **Use**: a background loop, a one-shot (a victory or level-up jingle, a stinger, game over), or layers the game mixes. A one-shot has no `loop`: it ends with a cadence and a natural decay, and `tail_quiet` applies.
+- **Use**: a background loop, a one-shot (a victory or level-up jingle, a stinger, game over), or layers the game mixes. A one-shot has no `loop`: it ends with a cadence and a natural decay. `tail_quiet` applies to it, and to a loop's master too, which rings on past the loop's end: give `clock.tail_seconds` room for the last release.
 - **Time spent**: how long a player stays in the place. A 30-second shop visit and an hour in a dungeon need different loop lengths and different amounts of variation.
 - **Loop start**: from bar 1, or an intro that plays once and then a loop from a later bar (`loop.start_bar`).
 - **Engine and format**, if known (see Delivery).
@@ -20,12 +20,12 @@ Settle these from the request; what it leaves open is decided after the piece's 
 
 ## The loop point
 
-`loop` in the project ([schema.md](schema.md)) makes the render deliver a loop. The jump from the end of the last bar back to the loop start is a seam between two pieces of music, and Medina-Gray (2019) describes how smooth such a seam is in five aspects, comparing the second after it with the five seconds before it. Write each one on purpose:
+`loop` in the project ([schema-clock-and-loop.md](schema-clock-and-loop.md#loop)) makes the render deliver a loop. The jump from the end of the last bar back to the loop start is a seam between two pieces of music, and Medina-Gray (2019) describes how smooth such a seam is in five aspects, comparing the second after it with the five seconds before it. Write each one on purpose:
 
 - **Meter**: the same tempo on both sides of the seam: no ritardando, fermata or final cadence in the last bar. The schema puts the loop point on a bar line.
 - **Pitch**: the pitch classes of the first second after the seam should already sound in the five seconds before it. That is smoothest when all of them do, still fairly smooth when at least half do, and disjunct when none do. End on a harmony that leads into the first bar: the dominant into the tonic, or the opening chord itself.
 - **Timbre**: the same instruments carry on across the seam unless a change is meant. A drum fill that restarts the groove is meant; a pad that stops dead at the seam usually is not.
-- **Volume**: keep the level across the seam. Do not fade or thin the end to nothing unless the start builds back from it.
+- **Volume**: keep the level across the seam. Do not fade or thin the end to nothing unless the start builds back from it. A `filter_sweep` or a level `automation` runs by the beat and is not brought round: one that ends the loop elsewhere than it began jumps at the seam, so bring it back before the last bar ends.
 - **Abruptness**: a note still sounding at the end is released at the seam, and its decay plus the reverb are folded into the loop start of `loop.wav`, so the jump continues the sound instead of cutting it. Write the first bar as the continuation of the last.
 
 `review` asks about tempo changes, pitch classes that are new after the seam, and parts entering or leaving at it. The render reports all five aspects in `report.json` under `loop.seam`. Read them one at a time, as Medina-Gray does, who deliberately does not add them into a single score.
@@ -47,7 +47,7 @@ Players hear a loop many times. In interviews, players tolerated repetition but 
 
 ## Mood and scene
 
-Eerola, Friberg and Bresin (2013) varied six cues in a factorial design and asked listeners which character they heard. The cues ranked mode, then tempo, register, dynamics, articulation and timbre, and they combined additively, with no meaningful interactions. Mode mattered most for happy against sad and little for peaceful or scary. Dynamics mattered for peaceful and scary and little for happy or sad. The melody was played on a flute, a horn or a trumpet, from darkest to brightest: the darker sound raised the peaceful ratings almost as much as tempo or dynamics did, and the sad ratings a little, the brighter one raised the scary ratings a little, and happiness did not depend on it. Their tempo was the number of distinct onsets per second in all voices together, from 1.2 to 6, about the medians that musicians chose for these emotions in a production study (Bresin and Friberg 2011, as reported there); faster raised the happy ratings and lowered the sad and peaceful ones. Their passages were a melody over a piano accompaniment. `profile` reports the same count per section (`onsets_per_second`, the pitched parts together).
+Eerola, Friberg and Bresin (2013) varied six cues in a factorial design and asked listeners to rate how strongly each passage expressed each of four emotions. The cues ranked mode, then tempo, register, dynamics, articulation and timbre, and they combined additively, with no meaningful interactions. Mode mattered most for happy against sad and little for peaceful or scary. Dynamics mattered for peaceful and scary and little for happy or sad. The melody was played on a flute, a horn or a trumpet, from darkest to brightest: the darker sound raised the peaceful ratings almost as much as tempo or dynamics did, and the sad ratings a little, the brighter one raised the scary ratings a little, and neither showed an effect on the happy ones. Their tempo was the number of distinct onsets per second in all voices together, from 1.2 to 6, about the medians that musicians chose for these emotions in a production study (Bresin and Friberg 2011, as reported there); faster raised the happy ratings and lowered the sad and peaceful ones. Their passages were a melody over a piano accompaniment. `profile` reports the same count per section (`onsets_per_second`, the pitched parts together).
 
 | Character | Cue levels that conveyed it |
 |---|---|
@@ -80,13 +80,13 @@ The game can fade layers of one piece in and out (vertical layering), for exampl
 - Give the base layer the harmony and the pulse, so it stands alone. Then add layers that each bring something new: percussion, a countermelody, the lead, brass.
 - Check the thinnest combination the game will play, usually the base alone, as well as the full mix.
 
-`loop.layers` in the project ([schema.md](schema.md)) assigns every part to one layer. The render then writes `layers/<id>.wav` and `.ogg` next to the loop files:
+`loop.layers` in the project ([schema-clock-and-loop.md](schema-clock-and-loop.md#looplayers)) assigns every part to one layer. A full render then writes `layers/<id>.wav`, and `.ogg` where it writes `loop.ogg`, next to the loop files:
 - each layer is mixed alone through the same buses and reverbs;
 - it gets the master's gain and EQ but not its compressor and limiters;
-- it is delayed by the limiters' look-ahead (about 10 ms, measured on each render), so it lines up with `loop.wav`;
+- it is set back by as much as the master's limiter delays the mix, measured on each render (`loop.layers.aligned_frames` in the report: none under `mix.rules` 2, 5 to 10 ms in renders under rules 1), so it lines up with `loop.wav`;
 - it is folded at the loop point like the full loop.
 
-All layers share one gain, so their balance stays as mixed. Played together they add up to the mix before the master's dynamics, a little louder than `loop.wav` (`loop.layers.sum_minus_loop_db` in the report): give the game's music bus a limiter. They get the mix's `mono_below_hz` and `wow_flutter` as the mix does. A bus compresses or saturates the sum of its parts, which no split into layers can add back up to (every bus but `fx`), so `validate` refuses parts of one such bus in different layers: keep them in one layer, give some another bus (`mix.bus`), or set `mix.dynamics` to `"wide"`, which leaves the buses linear.
+All layers share one gain, so their balance stays as mixed. Played together they add up to the mix before the master's dynamics, a little louder than `loop.wav`, or quieter where that one gain had to bring a layer under the ceiling (`loop.layers.sum_minus_loop_db` in the report): give the game's music bus a limiter. They get the mix's `mono_below_hz` and `wow_flutter` as the mix does. A bus compresses or saturates the sum of its parts, which no split into layers can add back up to (every bus but `fx`), so `validate` refuses parts of one such bus in different layers: keep them in one layer, give some another bus (`mix.bus`), or set `mix.dynamics` to `"wide"`, which leaves the buses linear.
 
 `stems/` still holds every part processed before the buses, without the shared reverbs (a part's own effects, a reverb in its chain included, stay on its stem), for a developer who builds the mix in the engine.
 
@@ -105,7 +105,7 @@ A render with `loop` writes these files next to the master:
 |---|---|
 | `loop.wav` | 24-bit, with one forward loop in a `smpl` chunk. Its end frame is played, as the RIFF definition requires. Godot's importer reads WAV loop points in its default "Detect From WAV" mode. A cue point with a `labl` entry marks every section start; Wwise reads WAV markers. |
 | `loop.ogg` | Vorbis, with `LOOPSTART` and `LOOPLENGTH` comments in samples, the convention RPG Maker reads. RPG Maker VX Ace jumps back when the length is reached; MV plays the whole file once and then follows the tags. Both behave the same here, because the file ends at the loop end. It needs FFmpeg's `libvorbis` encoder, which Homebrew's `ffmpeg` lacks, so on macOS install `ffmpeg-full` ([setup.md](setup.md)). Without it the render writes the WAV and notes the Ogg copy as skipped. |
-| `loop.json` | Loop start and end in samples at 48 kHz, in seconds and in bars; the section starts; and, when the tempo is constant, `bpm`, `bar_beats` and `beat_count`, the three values Godot's `AudioStreamInteractive` needs on each clip to switch on a beat or a bar. |
+| `loop.json` | Loop start and end in samples at 48 kHz, in seconds and in bars; the section starts; and, when the tempo is constant, `bpm`, `bar_beats` and `beat_count`, the three values Godot's `AudioStreamInteractive` needs on each clip to switch on a beat or a bar (`bar_beats` is null where a bar is no whole number of beats, as in 7/8, and with `clock.meters`). |
 | `layers/<id>.wav`, `.ogg` | With `loop.layers`: every layer as a loop, as above. In Godot, put them in an `AudioStreamSynchronized`, which starts its streams at exactly the same time and sets each one's volume. In Unity, start one `AudioSource` per layer with `PlayScheduled` at the same DSP time; Unity loops whole clips, so loop from bar 1 there or play the intro as its own clip. |
 | `preview.mp3` | For listening only. MP3 stores 1152-sample frames and adds encoder delay and padding (576 samples for LAME), so it gaps at a loop unless the player trims those from the LAME tag. |
 
@@ -129,15 +129,4 @@ In the reply, give:
 
 ## Sources
 
-- Medina-Gray, E. (2019). [Analyzing Modular Smoothness in Video Game Music](https://www.mtosmt.org/issues/mto.19.25.3/mto.19.25.3.medina.gray.html). *Music Theory Online* 25(3). doi:10.30535/mto.25.3.2
-- Eerola, T., Friberg, A. and Bresin, R. (2013). [Emotional expression in music: contribution, linearity, and additivity of primary musical cues](https://pmc.ncbi.nlm.nih.gov/articles/PMC3726864/). *Frontiers in Psychology* 4:487. doi:10.3389/fpsyg.2013.00487
-- Worrall, K. (2025). [Expressive Performance Rendering for Reduced Music Repetition in Video Games](https://etheses.whiterose.ac.uk/id/eprint/38684/). PhD thesis, University of York.
-- Dutta, V. (2020). [The Repetition of Video Game Music, its Impact on Video Game Enjoyment, and How Best to Manage it](https://eprints.hud.ac.uk/id/eprint/35234/). PhD thesis, University of Huddersfield.
-- Crowley, D. (2015). [Composing Adaptive Music for Games: Advanced Concepts in Elias](https://www.gamedeveloper.com/audio/composing-adaptive-music-for-games-advanced-concepts-in-elias). Game Developer.
-- Taylor, G. (2012). [Video Games and Loudness Standards](https://designingsound.org/2012/07/30/video-games-and-loudness-standards-interview-with-sonys-garry-taylor/), interview. Designing Sound.
-- Godot Engine. [ResourceImporterWAV](https://docs.godotengine.org/en/stable/classes/class_resourceimporterwav.html), `edit/loop_mode`; [AudioStreamSynchronized](https://docs.godotengine.org/en/stable/classes/class_audiostreamsynchronized.html); [AudioStreamInteractive](https://docs.godotengine.org/en/stable/classes/class_audiostreaminteractive.html).
-- Unity. [AudioSource.PlayScheduled](https://docs.unity3d.com/ScriptReference/AudioSource.PlayScheduled.html).
-- Audiokinetic community Q&A. [Detecting the end of a stinger with a WAV marker](https://www.audiokinetic.com/qa/9331/how-do-i-detect-the-end-of-a-stinger-started-by-a-stinger).
-- EasyRPG Player. [Pull request 2618](https://github.com/EasyRPG/Player/pull/2618): LOOPSTART and LOOPLENGTH in Ogg, RPG Maker VX Ace and MV behaviour.
-- un4seen. [TAG_SMPL_LOOP](https://www.un4seen.com/doc/#bass/TAG_SMPL_LOOP.html): the RIFF `smpl` loop structure.
-- CompuPhase. [Gapless looping MP3 tracks](https://compuphase.com/mp3/mp3loops.htm).
+The works cited here by author and year are listed in full in [sources.md](sources.md#game-musicmd).

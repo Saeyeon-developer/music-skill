@@ -102,16 +102,8 @@ electric, steel and resonator. `folk/country`
 
 ## Vocabulary
 
-`studio.py vocabulary --style <the project's style> --seed <the piece's seed>` lists what this family's sources document so far: for klezmer, the freygish mode, the paths out of it and back, major to the raised fourth and the fanfare before a section (Malin and Shanahan 2025); for bluegrass and country, the guitar's oom-pah, the crooked tune and the fiddle's give-and-take with the line (Mitchell 2024); each with what it does, when it fits, ways to turn it and the paragraphs it rests on. Record a device the piece uses as `vocab:<id>` in a decision. Celtic tune types, modes and drones are not in it yet (its gaps say so). A baseline, not a limit.
+`studio.py vocabulary --style <the project's style> --seed <the piece's seed>` lists what this family's sources document so far: for klezmer, the freygish mode, the paths out of it and back, major to the raised fourth and the fanfare before a section (Malin and Shanahan 2025); for bluegrass and country, the guitar's oom-pah and the crooked tune, and for bluegrass the fiddle's give-and-take with the line (Mitchell 2024); each with what it does, when it fits, ways to turn it and the paragraphs it rests on. Record a device the piece uses as `vocab:<id>` in a decision. Celtic tune types, modes and drones are not in it yet (its gaps say so). A baseline, not a limit.
 
 ## Sources
 
-- Nieto, O., McCallum, M., Davies, M. E. P., Robertson, A., Stark, A. and Egozy, E. (2019). [The Harmonix Set: Beats,
-  Downbeats, and Functional Segment Annotations of Western Popular Music](https://archives.ismir.net/ismir2019/paper/000068.pdf).
-  *Proceedings of ISMIR 2019*, 565–572: 912 full tracks annotated by professional musicians, chosen for rhythm
-  games with a lean toward EDM and danceable pop; the annotations under the MIT licence. The tempos and section
-  lengths by the set's genre labels are measured here: the metadata's BPM, and the downbeats from each section's
-  start to the next.
-- Wikipedia, read 9 November 2026: [Celtic music](https://en.wikipedia.org/wiki/Celtic_music),
-  [Klezmer](https://en.wikipedia.org/wiki/Klezmer), [Bluegrass music](https://en.wikipedia.org/wiki/Bluegrass_music),
-  [Country music](https://en.wikipedia.org/wiki/Country_music).
+The works cited here by author and year are listed in full in [sources.md](sources.md#style-map-folkmd).

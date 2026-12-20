@@ -2,10 +2,12 @@
 
 Read this when a part needs a groove, a bass line or a comping figure that the piece's own decisions can describe.
 `musiclib.blocks` writes the notes as a starting point, and the composition script puts them in the part and edits
-them. Whether a block suits the piece is a listening question, as for every note.
+them. Whether a block suits the piece is a listening question, as for every note. Each block's call with every
+argument, and the feels and figures the arguments take by name, are in
+[compose-helpers-blocks.md](compose-helpers-blocks.md).
 
 Contents: [Settings, not defaults](#settings-not-defaults) · [Drums](#drums) · [The drummers' feels](#the-drummers-feels) ·
-[Candidates](#candidates) · [Bass](#bass) · [Accompaniment](#accompaniment) · [Into a part](#into-a-part) ·
+[Candidates](#candidates) · [Bass](#bass) · [Accompaniment](#accompaniment) · [Slides and articulation](#slides-and-articulation) · [Into a part](#into-a-part) ·
 [Where the numbers come from](#where-the-numbers-come-from) · [Sources](#sources)
 
 ## Settings, not defaults
@@ -78,7 +80,7 @@ Also:
   (beats.md).
 - `phrase_bars` (1, 2, 4 or 8): the cycle over which the bars vary.
 - `programmed=True`: one velocity per drum, as a step sequencer plays.
-- `pattern`: the groove written on a step sequencer's grid instead of the layers, one bar per voice: `{"kick": "x...x...x...x...", "snare": "....x.......x...", "closed_hat": "xoxoxoxoxoxoxoxo"}`, sixteen steps in 4/4 (twelve in 6/8), `x` a hit, `o` a probable hit taken with complexity's probability (drawn per bar of the phrase), `.` a rest. The voices: `kick`, `snare`, `clap`, `rim`, `closed_hat`, `pedal_hat`, `open_hat`, `ride`, `crash`, `tom_high`, `tom_mid`, `tom_low`. Leave `backbeat`, `kick`, `pulse` and `cymbal` out; fills, intensity, the drummers' velocities and `programmed` apply as before. A style's documented pattern that no layer names goes here: reggae's one drop (kick and snare together on beat 3), a gallop doubled on the kick.
+- `pattern`: the groove written on a step sequencer's grid instead of the layers, one bar per voice: `{"kick": "x...x...x...x...", "snare": "....x.......x...", "closed_hat": "xoxoxoxoxoxoxoxo"}`, sixteen steps in 4/4 (twelve in 6/8), `x` a hit, `o` a probable hit taken with complexity's probability (drawn per bar of the phrase), `.` a rest. The voices: `kick`, `snare`, `clap`, `rim`, `closed_hat`, `pedal_hat`, `open_hat`, `ride`, `crash`, `tom_high`, `tom_mid`, `tom_low`. Leave `backbeat`, `kick`, `pulse` and `cymbal` out; fills, intensity, the drummers' velocities and `programmed` apply as before, and so does `variation` (complexity's value where it is not given), which adds kicks of its own in some bars of the phrase: give `phrase_bars=1`, with `fills=0`, to have the pattern alone, its probable hits then the same in every bar of one `complexity` (`variation=0` is the most repetitive of the drummers, who in `dance`, `afrocuban`, `latin_shuffle` and `neworleans` still changed a bar now and then). A style's documented pattern that no layer names goes here: reggae's one drop (kick and snare together on beat 3), a gallop doubled on the kick.
 
 Metal's patterns from the layers (Wikipedia, Blast beat; [rock-and-metal.md](rock-and-metal.md)), with `complexity` 0 to keep them exact:
 - the traditional blast beat, kick and snare alternating on sixteenths with the cymbal on the kick: `backbeat='blast'`, `kick='eighths'`, `pulse='eighth'`, `cymbal='ride'`, usually from about 180 BPM;
@@ -149,13 +151,13 @@ line = blocks.bass(chords, [4, 4], seed=s, figure='root_fifth', complexity=.4, i
                    push='phrase', fills=.5)
 ```
 
-`chords` holds one symbol per bar, or per bar a list of (beat in the bar, symbol). Each `figure` comes from the
+`chords` holds one symbol per bar, or per bar a list of (beat, symbol), the beats counted from 0 at the bar's first, each under the bar's length: where `song.harmony` and `song.changes()` count from 1, give `beat - 1`. Each `figure` comes from the
 guides or the Session Players:
 
 | `figure` | The line | From |
 |---|---|---|
-| `root` | the root on each chord | development-and-groove.md |
-| `root_fifth` | the root on the downbeat, the fifth on the half-bar (the two-feel) | jazz-and-funk.md |
+| `root` | the chord's bass note on each chord | development-and-groove.md |
+| `root_fifth` | the bass note where the chord begins and at each bar line, the fifth half a bar later where the chord lasts past it (the two-feel) | jazz-and-funk.md |
 | `eighths`, `octaves` | the root in driving eighths, or root and octave | rock-and-metal.md (punk's eighths) |
 | `kick` | the kick's rhythm: pass the drums result as `kick=` | development-and-groove.md: a rhythmic cell shared with the kick |
 | `funk` | the root on the One; each sixteenth off the beat taken with complexity's probability, an octave, the root or a ghost note (the seed choosing uniformly); the space before the next One left | jazz-and-funk.md |
@@ -180,7 +182,8 @@ The settings:
 
 Velocities sit at intensity's place between pp (32) and ff (112) on MuseScore's table of dynamics (mp 64, mf 80); a
 probable hit one marking softer; a ghost note at ppp (16). The block writes no slides or dead notes: a slide is the
-track's `performance.legato` (`portamento_ms`) or `performance.bend` ([schema.md](schema.md)).
+track's `performance.legato` (`portamento_ms`) or `performance.bend` ([schema-performance.md](schema-performance.md)), or, on a
+synthesizer that glides, a note held into the next (`blocks.slides`, [below](#slides-and-articulation)).
 
 The figures of steady notes (`eighths`, `octaves`, `walking`) keep their rhythm from piece to piece; their pitches,
 fills and pushes differ. For a rhythm of the piece's own, use `pattern` or `kick`.
@@ -211,8 +214,8 @@ those development-and-groove.md gives for accompaniment that moves (after Owsins
 Where a length has no source, a short chord (`syncopated`, `alternating`'s chord) lasts a sixteenth or an eighth, the
 seed choosing uniformly; the other figures last until the next attack, or `phrasing` beats at most.
 
-**Answering.** Given `melody` or `bass` (the notes of those parts), the comping's optional hits leave the eighths where
-they strike: commentary on the melody rather than its rhythm, chords in answer to the bass (Israels; Owsinski's
+**Answering.** Given `melody` or `bass` (the notes of those parts), the optional hits of `alternating`, `syncopated` and
+a `pattern`'s `o` leave the eighths where they strike (a strum's upstrokes and the double skank do not look): commentary on the melody rather than its rhythm, chords in answer to the bass (Israels; Owsinski's
 fills answer the lead). The change itself is always struck. `answer=False` turns it off. `push` is as for `bass`; a
 pushed chord rings over the downbeat.
 
@@ -225,14 +228,14 @@ keys, a pluck, a guitar or an organ. A slow pad never reaches its level on a sta
 
 ## Slides and articulation
 
-- `blocks.slides(notes, share, seed)`: with `share`'s probability, a note followed by one of another pitch is held an eighth of a beat into it, so that on a patch that glides between overlapping notes (Surge with `surge.glide_ms`, a `mono` built-in patch) the second slides from the first: UK drill's sliding 808 (Wikipedia, UK drill), acid house's slide per step (Wikipedia, Acid house). The seed chooses which; notes struck together are left alone.
+- `blocks.slides(notes, share, seed)`: with `share`'s probability, a note followed by one of another pitch, after a rest of a beat at most, is held an eighth of a beat into it, so that on a patch that glides between overlapping notes (Surge with `surge.glide_ms`, a `mono` built-in patch) the second slides from the first: UK drill's sliding 808 (Wikipedia, UK drill), acid house's slide per step (Wikipedia, Acid house). The seed chooses which; notes struck together are left alone.
 - `blocks.articulate(notes, ratio)`: each note's length set to `ratio` times the time to the next onset, chords sharing it. Eerola, Friberg and Bresin (2013) varied articulation at 1 (legato), 0.75, 0.5 and 0.25 (staccatissimo); shorter notes moved listeners' ratings toward happy, legato toward sad and peaceful ([moods.md](moods.md), [character-words.md](character-words.md)). The last onset keeps `ratio` of its own length.
 
 ## Into a part
 
 `blocks.add(track, result, prefix)` appends the notes to a track with ids `prefix`0, 1 and so on, and each velocity
 (and `gate`, if given) under `performance.notes`. The block's `record` says what it chose: the seed, the feel, the kick
-and backbeat steps, `typical`. Keep it in the project's decisions. `musiclib.expression` (with `drift='time'`) adds
+and backbeat steps (empty with a `pattern`, which has them itself), `typical`. Keep it in the project's decisions. `musiclib.expression` (with `drift='time'`) adds
 the player's drift afterwards, and `review` reads the result as it reads every part.
 
 Under meters that change by bar (`clock.meters`), pass them to the block, `meters=project['clock']['meters']`, with
@@ -256,51 +259,4 @@ Every number a block uses is one of these:
 
 ## Sources
 
-- Anderson, B. R., Shah, J. H. and Kreminski, M. (2024). Homogenization effects of large language models on human
-  creative ideation. *Creativity and Cognition '24*; [arXiv 2402.01536](https://arxiv.org/abs/2402.01536): group-level
-  sameness from one tool's similar output; randomness from a large pool, quality-diversity and intent elicitation
-  proposed as remedies, and the inference that users told what a tool tends to suggest might resist it, none of them
-  tested in the study.
-- Apple. *Logic Pro User Guide*, [Edit a drummer's performance](https://help.apple.com/logicpro/mac/10.4/en.lproj/lgcp898c7532.html):
-  the XY pad, fills, swing, feel, ghost notes, hi-hat, phrase variation, settings per region.
-- Apple. *Logic Pro User Guide* (Logic Pro 13), [Edit a Session Player performance](https://support.apple.com/guide/logicpro/lgcp74b34026/mac)
-  and [Edit a Bass Player performance](https://support.apple.com/guide/logicpro/lgcp719a5d95/mac): patterns of main
-  and probable accents on sixteenths, complexity, intensity, fill amount, swing, feel, dynamics; the Bass Player's
-  melody notes, octave jumps, phrasing, lowest note, dead notes, slides.
-- Ableton. *Live 12 Reference Manual*, [MIDI Tools](https://www.ableton.com/en/manual/midi-tools/): the Rhythm,
-  Seed and Euclidean generators.
-- Doshi, A. R. and Hauser, O. P. (2024). Generative AI enhances individual creativity but reduces the collective
-  diversity of novel content. *Science Advances* 10, eadn5290: stories more alike, anchored on the idea shown, with one
-  idea or five to choose from (by 10.7% and 8.9% of the human-only stories' range).
-- Dow, R. (2010). [Programming Realistic Drum Parts](https://www.soundonsound.com/techniques/programming-realistic-drum-parts).
-  *Sound On Sound*, September 2010: four limbs, a fill at the end of an eight-bar section.
-- Gillick, J., Roberts, A., Engel, J., Eck, D. and Bamman, D. (2019). Learning to groove with inverse sequence
-  transformations. *ICML 2019*. The [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google
-  LLC, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): 13.6 hours by ten drummers, over 80% of it by hired
-  professionals, on a Roland TD-11 to a click; the statistics in drum-statistics.json are computed from its MIDI.
-- Hanenberg, S. Drumbeats. *Open Music Theory*, [chapter](https://viva.pressbooks.pub/openmusictheory/chapter/drumbeats/):
-  the backbeat, the kick and the cymbals as layers; half and double time; four on the floor; dembow; the kick on the
-  downbeat despite syncopation; the cymbal pulse stopping for a fill.
-- MuseScore. [Soundfont, MIDI velocity and instruments.xml](https://musescore.org/en/handbook/developers-handbook/references/instrumentsxml-documentation):
-  the MIDI velocities of MuseScore 3's dynamic markings (ppp 16, pp 32, p 48, mp 64, mf 80, f 96, ff 112, fff 126).
-- Mouret, J.-B. and Clune, J. (2015). Illuminating search spaces by mapping elites. [arXiv 1504.04909](https://arxiv.org/abs/1504.04909):
-  many high-performing yet different solutions rather than one.
-- *Open Music Theory*, [Chord-Scale Theory](https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/):
-  dorian for minor sevenths, mixolydian for dominant sevenths, ionian or lydian for major sevenths, locrian for
-  half-diminished sevenths.
-- Resnick, M. and Myers, B. (2005). Design principles for tools to support creative thinking: low threshold, high
-  ceiling, wide walls.
-- Toussaint, G. (2005). The Euclidean algorithm generates traditional musical rhythms. *Bridges 2005*, 47–56:
-  onsets as evenly spread as possible give many traditional timelines.
-- Persinger, S. (2014). [Rhythm Rules: Gypsy Jazz Primer](https://www.premierguitar.com/rhythm-rules-gypsy-jazz-primer). *Premier Guitar*, 26 April 2014: la pompe as four staccato downstrokes with a slight emphasis on beats two and four, and with a quick upstroke before beats one and three.
-- Israels, C., and Owsinski, B., in [development-and-groove.md](development-and-groove.md): comping as commentary on
-  the melody, chords in answer to the bass; fills answering the lead.
-- Eerola, T., Friberg, A. and Bresin, R. (2013). [Emotional expression in music: contribution, linearity, and
-  additivity of primary musical cues](https://doi.org/10.3389/fpsyg.2013.00487). *Frontiers in Psychology* 4:487:
-  articulation as note length over the time to the next note, at 1, 0.75, 0.5 and 0.25.
-- Wikipedia, read 9 November 2026: [Blast beat](https://en.wikipedia.org/wiki/Blast_beat) (the traditional, hammer
-  and bomb blasts, counted in sixteenths, from about 180 BPM), [Double bass drum](https://en.wikipedia.org/wiki/Double_bass_drum),
-  [Reggae](https://en.wikipedia.org/wiki/Reggae) (the skank and the double skank, read 9 November in the Latin
-  map's sources), [Ska](https://en.wikipedia.org/wiki/Ska), [Gypsy jazz](https://en.wikipedia.org/wiki/Gypsy_jazz)
-  (la pompe), [Bossa nova](https://en.wikipedia.org/wiki/Bossa_nova) (the batida), [UK drill](https://en.wikipedia.org/wiki/UK_drill)
-  and [Acid house](https://en.wikipedia.org/wiki/Acid_house) (slides).
+The works cited here by author and year are listed in full in [sources.md](sources.md#building-blocksmd).

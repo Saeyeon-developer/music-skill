@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for wanting to help. music-skill is maintained by one person and has a fairly fixed direction, so here is how help works best.
+Thanks for wanting to help. music-skill is maintained by one person and has a fairly fixed direction, so here is how help works best. Replies come as early as the maintainer can manage. Everyone who takes part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Questions and ideas: Discussions
 
@@ -49,9 +49,39 @@ Small pull requests to the text are welcome, in stages, and so are new translati
 - Sound banks under NC, ND or unclear licences, or samples taken from commercial libraries.
 - Reference melodies, grooves or recordings copied from existing music.
 
+## Where things are
+
+Everything the skill runs is in `skills/music-production/scripts/`. `studio.py` is the entry point and holds every command. The work is done in the modules of `musiclib/`. The checks are in `selfchecks/`, one file for each area, and `selfcheck.py` runs them in one order. An agent working on the repository starts from [AGENTS.md](AGENTS.md).
+
+| Command or program | Where its work is done, in `scripts/musiclib/` | Checked in `scripts/selfchecks/` |
+|---|---|---|
+| `start`, and what a composition script calls | `starter.py`; `builder.py`, `expression.py`, `voicing.py`, `harmony.py`, `blocks.py` | `writing.py` |
+| `words` | `association.py` | `validation.py`, `review.py` |
+| `validate` | `model.py` | `validation.py` |
+| `review`, `profile` | `review.py`, `views.py`, `plan.py`, `profile.py` | `review.py` |
+| `vocabulary` | `scripts/vocabulary.py` | `validation.py` |
+| `round`, `revise`, `compare`, `audition`, and `scripts/excerpt.py` | `revision.py`, `compare.py`, `audition.py` (`revise` is in `studio.py` itself) | `revision.py` |
+| `render`: each part's audio | `render.py`, `rawtake.py`, `perform.py`, and an engine each (`synth.py`, `drums.py`, `surge.py`, `layered.py`, `strung.py`) | `render.py`, `characters.py` |
+| `render`: what its cache keeps, and when it is made again | `codekey.py`, `render.py` | `cachekeys.py` |
+| `render`: the mix and the master | `mixbus.py`, `production.py`, `limiter.py`, `stage.py` | `mix.py` |
+| `render`: a game loop | `loop.py` | `loop.py` |
+| `analyze` | `analysis.py`, `measure.py` | `mix.py` |
+| `export-midi`, `inspect-midi` | `midi.py`, `perform.py` | `midi.py` |
+| `sounds`, `instruments` | `sounds.py`, `shortlist.py`, `instruments.py`, `characters.py` | `banks.py`, `characters.py` |
+| `effects` | `effectscatalog.py` | `mix.py` |
+| `still`, `video` | `roll.py` | `roll.py` |
+| `clean`, and every file the tools write | `clean.py`, `files.py` | `files.py` |
+| `doctor`, `configure`, `add-soundfont`, and the setup (`scripts/bootstrap.py`, `scripts/fetch_soundbanks.py`) | `bankcheck.py`, `sf2.py`, `audio.py` | `setup.py`, `banks.py` |
+| Building a bank (`scripts/soundbank.py`) | `sf2.py`, `sf3.py`, `sfz.py`, `wavfile.py` | `banks.py` |
+| `plugin`, `install`, `run`, `add-sfz`, `add-tool`, `add-vst3`, `vst3` | `plugins.py`, `pluginstall.py`, `trusted.py`, `coderun.py`, `sfizz.py`, `vst3.py`, `vst3check.py`, and the host programs `scripts/vst3_host.py`, `scripts/surge_host.py`, `scripts/surgefx_host.py` | `plugins.py` |
+
+A check's name says what it holds true, and `selfcheck.py` lists them all in the order they run (`ROSTER`, and `ROSTER_CONFIG` for those that need a renderer). A few are named after the review that brought their cases, such as `fixes_of_review_p014a`: the name is a label the reports and `--only` use, and nothing more.
+
+The render cache names what it keeps by the code that made it, as Python parses that code (`codekey.py`). A comment, a docstring or a layout changed in a file therefore reuses a user's parts, and a changed statement in a module that makes a sound has them made again. `selfchecks/cachekeys.py` holds the list of the modules every synthesized part's name stands on (`CLOSURE`) and the table of what each name is made of. The renderer takes a new module in by itself where one of those imports it; add it to the list too, or a check fails and names it. The other names (of a character's bank, of the takes of effects and plugins, of a plugin's measurement) hold their few files one by one, and a check fails where one of those comes to import another module (`READS`): if it shapes what is kept, it goes into the name. No name holds the other files of `scripts/`, so a module of `musiclib/` does not import one (the check holds that too, and lists the two that do, for what shapes no sound).
+
 ## Paths under `research/`
 
-Comments in the scripts and a few lines of the guides name files under `research/` (a design note, a measurement script, a trial). Those are the project's development records. They are kept outside this repository, so such a path names where a figure came from and is not a file here; what the skill relies on is stated where it is cited, and the checks that guard it are in `scripts/selfcheck.py`, which runs them, and `scripts/selfchecks/`, which holds them by area.
+A few comments in the scripts and a few lines of the guides name files under `research/` (a design note, a measurement script, a trial). Those are the project's development records. They are kept outside this repository, so such a path names where a figure came from and is not a file here; what the skill relies on is stated where it is cited, and the checks that guard it are in `scripts/selfcheck.py`, which runs them, and `scripts/selfchecks/`, which holds them by area.
 
 ## Running the tests
 
@@ -61,5 +91,31 @@ python -m pip install -r skills/music-production/requirements.txt
 python -m pip install pyyaml pytest
 python -m pytest -q tests
 ```
+
+`git add` a new file first: the tests that read every file of the repository read the ones git lists.
+
+The skill's own checks are among those tests, and they also run alone, into a new or empty folder:
+
+```bash
+python skills/music-production/scripts/selfcheck.py --work <new folder>                          # 249 checks without a renderer, about five minutes
+python skills/music-production/scripts/selfcheck.py --work <new folder> --only "review_*"        # the checks whose names match, and those they need first
+python skills/music-production/scripts/selfcheck.py --work <new folder> --config <config.json>   # with a renderer: 321 checks, 20 to 40 minutes
+```
+
+CI also reads the code with [Ruff](https://docs.astral.sh/ruff/), for a name that is not defined, which Python says only when the line runs, and for an import or a variable that nothing uses, which it never says. The code has one layout, the one Ruff's formatter gives it. `ruff.toml` has the settings for both, and a finding, or a file laid out another way, fails the check. Another version may find other things or lay the code out another way, so install the one CI has:
+
+```bash
+python -m pip install ruff==0.17.7
+ruff check --no-cache skills tests
+ruff format --no-cache skills tests        # lays the code out; CI runs it with --check, which changes nothing
+```
+
+Some of the repository's tests hold the documents to the code, and say what to do when they fail:
+
+- `references/compose-helpers.md` and `compose-helpers-blocks.md` are written from the docstrings of the helpers a composition script calls. Change the docstring, then run `python tests/helpers_reference.py --write`.
+- A field given to the validator (`musiclib/model.py`'s `KNOWN`) needs its line on a page of the schema and its place in `schema.md`'s table "Where every field is".
+- A guide in `references/` needs its row in `SKILL.md`'s reference map.
+- A work a guide cites by author and year needs its entry under the guide's name in `references/sources.md`.
+- A command line shown in a fenced block must parse as its script parses it.
 
 On your fork the same tests run from the Actions tab: enable workflows there once, then start `tests` on your branch. Without a renderer configuration the render checks are skipped. To include them, run the bootstrap from the README and set `MUSIC_SKILL_CONFIG` to the configuration file.

@@ -21,7 +21,7 @@ times 48 kHz).  The gain itself is applied at the base rate: it moves slowly, so
 samples follow it.  Meters interpolate differently, though, so the master aims a little under its ceiling and is
 checked by the meter the render's checks use.
 
-Measured beside FFmpeg's alimiter as the rules of version 1 set it (research/design-0.6/limiter_tests.py; attack 5 ms,
+Measured beside FFmpeg's alimiter as the rules of version 1 set it (attack 5 ms,
 release 60 ms), both 6 dB into limiting: harmonic distortion of a 30 Hz sine -129 dB against -30 dB, of a 50 Hz sine
 -115 against -37, of 100 Hz and 1 kHz below -140 for both; SMPTE intermodulation (60 Hz and 7 kHz, four to one) -93 dB
 against -39; a sine at a quarter of the sample rate whose samples miss its crests, held to -6.02 dBTP, came out at
@@ -30,16 +30,17 @@ against -39; a sine at a quarter of the sample rate whose samples miss its crest
 Nothing here runs sample by sample in Python: the running minimum is van Herk's two-pass one, and the release is a
 running maximum of the reduction's logarithm against a ramp.
 """
+
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 from .measure import RATE
 
-LOOKAHEAD = .003  # s.  Hamalainen writes that, as a personal opinion, 64 samples (1.3 ms at 48 kHz) "already gives
-                  # good results"; FFmpeg's alimiter defaults to 5 ms.  Measured here at 1.5, 3 and 5 ms: the figures
-                  # above moved by less than 5 dB, and at 5 ms a tone 12 dB under the ceiling dipped 0.9 dB before a
-                  # burst.  3 ms is this skill's choice between them.
+LOOKAHEAD = 0.003  # s.  Hamalainen writes that, as a personal opinion, 64 samples (1.3 ms at 48 kHz) "already gives
+# good results"; FFmpeg's alimiter defaults to 5 ms.  Measured here at 1.5, 3 and 5 ms: the figures
+# above moved by less than 5 dB, and at 5 ms a tone 12 dB under the ceiling dipped 0.9 dB before a
+# burst.  3 ms is this skill's choice between them.
 # The lowest note whose crests meet one steady gain: A0, the piano's lowest key (27.5 Hz).  Its crests are half a
 # period apart, 18.2 ms, which the running minimum's window (hold and look-ahead together) has to span.
 LOWEST_STEADY_HZ = 27.5
@@ -51,7 +52,7 @@ def interpolate(seg, factor):
 
     A segment of an even number of frames has one bin at half the sample rate, which stands for a positive and a
     negative frequency at once.  At the higher rate the two are apart and each gets half of it, as
-    scipy.signal.resample splits it.  Left whole (as this was until a review of 0.6.0 found it), a part of the signal
+    scipy.signal.resample splits it.  Left whole (as this once was), a part of the signal
     at exactly half the rate came out doubled: 0.1 + 0.4 * (-1)^n read as a peak of 0.9 where the curve through its
     samples peaks at 0.5, and a limiter took 5 dB from it for nothing.
 
@@ -63,7 +64,7 @@ def interpolate(seg, factor):
     m = len(seg)
     spec = np.fft.rfft(seg, axis=0)
     if factor > 1 and m % 2 == 0:
-        spec[m // 2] *= .5
+        spec[m // 2] *= 0.5
     return np.fft.irfft(spec, n=m * factor, axis=0) * factor
 
 
@@ -82,7 +83,7 @@ def true_peak(x, factor=4, block=61440, margin=2048):
     def one(s):
         a, b = max(0, s - margin), min(n, s + block + margin)
         seg = np.zeros((block + 2 * margin, x.shape[1]), dtype=np.float32)
-        seg[a - (s - margin):b - (s - margin)] = x[a:b]
+        seg[a - (s - margin) : b - (s - margin)] = x[a:b]
         m = len(seg)
         up = np.abs(interpolate(seg, factor)).max(axis=1)
         pad = np.pad(up, factor - 1, mode='edge')
@@ -90,7 +91,8 @@ def true_peak(x, factor=4, block=61440, margin=2048):
         for j in range(1, 2 * factor - 1):
             np.maximum(around, pad[j::factor][:m], out=around)
         keep = min(block, n - s)
-        out[s:s + keep] = around[margin:margin + keep]
+        out[s : s + keep] = around[margin : margin + keep]
+
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(one, range(0, n, block)))
     return out
@@ -103,7 +105,7 @@ def running_min(a, width):
     b = np.concatenate([a, np.full((-n) % width + width, np.inf)]).reshape(-1, width)
     forward = np.minimum.accumulate(b, axis=1).ravel()
     backward = np.minimum.accumulate(b[:, ::-1], axis=1)[:, ::-1].ravel()
-    return np.minimum(backward[:n], forward[width - 1:n + width - 1])
+    return np.minimum(backward[:n], forward[width - 1 : n + width - 1])
 
 
 def gain_db(peak, ceiling, release, lookahead=LOOKAHEAD, hold=None):
@@ -113,10 +115,10 @@ def gain_db(peak, ceiling, release, lookahead=LOOKAHEAD, hold=None):
     steady gain instead of a gain that rides the waveform.  Without `hold`, the two together span half a period of
     LOWEST_STEADY_HZ."""
     if hold is None:
-        hold = max(0.0, .5 / LOWEST_STEADY_HZ - lookahead)
+        hold = max(0.0, 0.5 / LOWEST_STEADY_HZ - lookahead)
     need = np.minimum(0.0, 20 * np.log10(ceiling / np.maximum(np.asarray(peak, dtype=np.float64), 1e-12)))
     n, h = int(round(lookahead * RATE)), int(round(hold * RATE))
-    held = running_min(np.concatenate([np.zeros(h), need]), n + h + 1)[:len(need)]
+    held = running_min(np.concatenate([np.zeros(h), need]), n + h + 1)[: len(need)]
     # rel(n) = min(held(n), rel(n-1) * r): with d = -held >= 0, log D(n) = n log r + max over k <= n of (log d(k) - k log r)
     step = -1.0 / (release * RATE)
     ramp = np.arange(len(held)) * step

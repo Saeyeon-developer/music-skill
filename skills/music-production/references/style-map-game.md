@@ -33,8 +33,8 @@ Source tags: WP is Wikipedia, read on 9 November 2026, by article. The other sou
   [style-maps.md](style-maps.md), Using a map, step 5.
 - **Pieces that do not end.** Many early console games share a style sometimes called the video game genre: music with
   no lyrics that plays over the game's sounds and is written to go round again, with no ending and no fade; no form of
-  game music is more common than the loop (WP Video game music). The loop point, and how much a loop can repeat before
-  players tire of it, are in [game-music.md](game-music.md) (The loop point; Repetition: Dutta 2020, Worrall 2025).
+  game music is more common than the loop (WP Video game music). The loop point, and how players
+  take a loop that repeats, are in [game-music.md](game-music.md) (The loop point; Repetition: Dutta 2020, Worrall 2025).
 - **Character.** No source read says which character each place conveys: take it from the brief, and set its cues as
   [game-music.md](game-music.md) (Mood and scene) and [moods.md](moods.md) give them (Eerola, Friberg and Bresin
   2013).
@@ -122,14 +122,4 @@ Music for a fight, from a random encounter to a boss. `game/battle`
 
 ## Sources
 
-- Elkins, A. (2020). Musical Form and Gameplay Context in the Japanese Role-Playing Game. Paper at the North American
-  Conference on Video Game Music, 2020. Read in its abstract, as kept by
-  [The Unofficial Convention Archive](https://www.theunofficialconventionarchive.com/nacvgm-2020-musical-form-and-gameplay-context-in-the-japanese-role-playing-game/):
-  the four kinds of music and the form and harmony of each, after the Formenlehre of Richards (2011) and Vande
-  Moortele (2011) and its application to game music by Schartmann (2018).
-- Wikipedia, read 9 November 2026: [Video game music](https://en.wikipedia.org/wiki/Video_game_music) (chiptune
-  as the sound of early games; the video game genre's pieces, which repeat indefinitely, without lyrics, over the
-  game's sounds; looping as game music's most common form),
-  [Role-playing video game](https://en.wikipedia.org/wiki/Role-playing_video_game) (combat as a mode of its own in
-  older games; random encounters; bosses).
-- In [game-music.md](game-music.md): Dutta (2020), Worrall (2025), Eerola, Friberg and Bresin (2013).
+The works cited here by author and year are listed in full in [sources.md](sources.md#style-map-gamemd).
