@@ -2,6 +2,99 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-12-16
+
+The Steinway's A#5 and B5 now match the keys around them.
+
+### Fixed
+
+- **The Steinway's A#5 and B5 no longer stand apart from the keys around them.** The recording that played both carries 10 to 20 dB more from 6 kHz up than the recordings beside it (our measurements on the middle dynamic, 30 to 100 ms after the blow, channel by channel). Build b15 of the `vcsl` bank leaves that recording out: the two keys play the recording of G#5 and A5, moved up a whole tone, at that recording's level.
+- **Two credits.** The steel drum's author is Jeff Learman: THIRD_PARTY.md, soundbanks.md and sources-and-rights.md had written John. The Osiris Piano was recorded and edited by Versilian Studios and its SFZ made by Karoryfer Samples, as its manual says: the READMEs, THIRD_PARTY.md and soundbanks.md had credited Karoryfer Samples alone. The two banks as built (`steel_drum` b1, `piano_osiris` b10) keep the old wording in their own information field until they are next built.
+
+### Added
+
+- **`take_from` for bank recipes** ([soundbank-building.md](skills/music-production/references/soundbank-building.md)): a take left out of a bank, its keys played by the take of another root moved by resampling. The moved take is made from that take's samples as stored, so it carries its level and any stored correction, and every other take is stored as before.
+
+### Changed
+
+- **`vcsl` build b15.** The setup now installs it where it installed b14 (its prebuilt asset, or a build from the same sources), and its lite edition likewise. Every sample but the six of those two keys is as in b14. A part on the Steinway changes where it sounds those samples: at A#5 and B5 and, with the part's `round_robin`, at quick repeats of the notes up to two semitones either side, which borrow them; and the whole part by the change in its measured level (0.16 dB in a solo piece whose right hand plays the two keys 240 times; more where a part plays little else).
+- **After the upgrade:** a configuration goes on naming build b14, whose file stays in the runtime folder, and pieces render with it as before. To move to b15, set the banks up again: `fetch_soundbanks.py` as [setup.md](skills/music-production/references/setup.md) gives it, with the configuration in use as `--config`, the same `--runtime`, a new `--output` and the tier you have: `--tier lite` where your banks are the lite editions, since the setup installs the full banks otherwise (`--only vcsl` sets up this bank alone; its download is 213 MB, its lite edition's 85 MB). Once the bank is in place, the configuration it writes names b15, and with that configuration in use (the file `--config`, `MUSIC_SKILL_CONFIG` or your agent's instructions name; the one you had goes on naming b14), each part that plays `vcsl` is synthesized once more: to the same samples where it sounds none of those six, and with a new take of an effect on it that varies (one of Surge XT's effects that is not repeatable, a VST3 effect). A bank in another tier than before, the full one where the lite edition was or the other way round, changes every part on it.
+- A plugin pack that declares it needs 0.16.0 alone (`"skill": "==0.16"`) is refused by this version, as its author declared, and so is a pack that needs it: a range such as `">=0.16"` takes this version.
+- The University of Iowa recordings that five banks are built from, credited to the university's Electronic Music Studios, are now also credited to Lawrence Fritts, who created them as the studios' director, in [THIRD_PARTY.md](THIRD_PARTY.md) and [soundbanks.md](skills/music-production/references/soundbanks.md).
+- [THIRD_PARTY.md](THIRD_PARTY.md) names more of the people its sources credit: who made MuseScore's MS Basic, Surge XT's first author and the team that develops it, the 32 folders of Surge's third-party patches, the players of the Iowa recordings, and who sampled, recorded or cut VCSL's Knight upright, Black And Blue Basses, War Tuba and VSCO 2; [soundbanks.md](skills/music-production/references/soundbanks.md) adds the recording staff the Iowa pages name. MS Basic's link goes to the MuseScore commit the setup downloads it from.
+- The READMEs answer how music-skill differs from asking a model for a MIDI file point by point: sound, performance, mix and master, fit to the instruments, how the piece is written, what you get, and changing a note.
+- The READMEs, `THIRD_PARTY.md`, `setup.md` and `SKILL.md` say how the fifty Surge XT patches that `--no-surge-catalog` keeps were chosen: by measurement (in tune, with attack, brightness, tail and width in range), not for a style. They had called them curated.
+
+## [0.16.0] - 2026-12-15
+
+No new commands, options or project fields.
+
+### Changed
+
+- **The render cache reads the skill's code as Python parses it** (`scripts/musiclib/codekey.py`). Its keys held the bytes of the code files, so a comment or a line laid out another way in a module had every part synthesized again, a Surge XT part as another take. A comment, a docstring or a layout now reuses what the cache keeps. A changed statement in the code that makes a sound has it made again, as before.
+- **After the upgrade, once:** every part is synthesized again and every stem processed again. Parts on sound banks, with a `character` or not, and on the built-in synthesizers, drum machines and noises come out as they were, to the sample; so did an sfizz part where it was measured. A Surge XT part, an effect that varies and a VST3 plugin that does not repeat are new takes: the score, the settings and each part's target level stay, a take's own measured level moves a little and its gain with it. A `vst3 check` measurement is out of date until the check runs again, for each part by itself (`review` notes a part such a plugin plays as unchecked; of an effect's check it says nothing). What the cache kept for 0.15 stays beside the new until `studio.py clean` takes it.
+- **A render with an `sfizz` part checks `sfizz_render` every time**, as it does FluidSynth and a VST3 plugin. Where the program is missing, or is no longer the file the configuration records, the render stops and names the command, even if the part's take is in the cache or the part has no notes; before, such a render went on. `studio.py add-tool sfizz` records the program as it is now, and where that is another one, its parts are synthesized again.
+- **A plugin pack that declares it needs a skill before 0.16** is refused by this version, as its author declared: install and enable a version of the pack that takes 0.16 and pin the project to it, or keep 0.15 for that project.
+- **`studio.py profile --output` prints each section's figures too** (notes a bar, onsets a second, the melody's middle pitch, its phrases, the longest of them without a breath and the bars that restate an earlier one), which step 7 of SKILL.md reads section by section and which stood in the file alone. The file has each section's count of notes besides. Without `--output` the command prints the whole report, as before.
+- **`studio.py effects --describe` names the schema page by the fields a tool sets**, so a plugin pack's tool points to the page that has them, or to both. The skill's own tools point where they did.
+- **`fetch_soundbanks.py --delete-sources` names the files that by their names are downloads of a bank's other builds**, which it leaves as before (it does not look through a folder given with `--prebuilt-from`).
+- The script `studio.py start` writes points to `references/compose-helpers.md` for what a part and a note take, where it named a source file.
+- **Sentences of the guides that said more than the code does, or something else**, each corrected after running it:
+  - `performance.bow_change_s` cuts a note longer than twice its length (the guide had one and a half times); `offset_ms` moves the part's notes, not its controllers or bends; `performance.defaults` says which values it takes.
+  - `mix.facing: "back"` takes up to 4 dB off the top (the guide had 8 dB above 2 kHz); a synced delay's echo is exact at one tempo and near it across a tempo change; two overlapping `clock.rubato` spans follow the step begun last.
+  - In a game loop `bar_beats` is null where a bar is no whole number of beats; the layers are set back by what the limiter takes, which is nothing under `mix.rules` 2 (the guide had about 10 ms); the Ogg copies need FFmpeg's `libvorbis`, and a draft writes neither them nor the layers.
+  - `blocks.drums` with a `pattern` still adds kicks of its own in some bars unless `phrase_bars=1`; a block's chord list counts its beats from 0, where `song.changes()` counts from 1.
+  - A space gives no mix less clarity than its own: a solo piano in the `room` cannot be brought under about +10 dB, and takes the `hall` for less.
+  - `glide_ms` on the built-in synthesizer, the seed `expression.apply` takes and what `plugin check` does not weigh are now said. Eleven statements of sources are nearer their works.
+- The comments that told how a line came to be are gone from the last files that had them, whose bytes were part of a cache key until this version.
+- **For contributors:**
+  - CI fails where the code names something that is not defined, or imports or sets something that nothing uses (Ruff's pyflakes rules). What it found was read and cleared, and changed nothing the skill does. It also showed that the check of the built-in synthesizer's glide had tested only its own formula; it now measures the pitch of rendered lines, and the glide is right.
+  - All the Python code has one layout, Ruff's formatter's (120 columns, single quotes), which CI checks too. No statement changed for it, and since the render cache reads the code as Python parses it, no part is made again for it.
+  - `ruff.toml` has the settings of both, and `CONTRIBUTING.md` the commands.
+  - The repository's tests also pass in an unpacked archive where the `.venv` of `CONTRIBUTING.md` was made.
+
+### Fixed
+
+- **Seven of the cache's keys left out something that makes what they keep.** They hold it now. A change there would have left the old sound, or the old measurement, in use: the code that plays notes backwards and that chooses a part's engine; the FFmpeg that decodes a lite bank's takes where a part's recorded dynamics are measured; the code that reads and writes a character's small bank, and what the `toward_erhu` makeover reads of the erhu; the code that reads what a Surge XT Effects chain, a VST3 chain or a `vst3 check` gave back; the gain an amplifier gives a lite bank. 0.13.0 had every part made again, and neither 0.14.0 nor 0.15.0 changed any of that, so no upgrade has left an old sound in use.
+
+## [0.15.0] - 2026-12-13
+
+No new commands, options or project fields: this version makes what is there faster to check, easier to read and easier to look up.
+
+### Added
+
+- **The project schema in six pages** (`references/schema.md` and five `schema-*.md`): the first page holds what every project has and is enough for a plain piece; the plan and the piece's words, the fields of each sound engine, a part's performance, the mix beyond levels, and the clock's options and loops each have a page, read when it applies. Fields are found by their headings, and the first page ends with a table that names the page of each field of the project, of a part and of a note. Nothing was taken out: the pages are built from the old guide's sentences, each used once. Six sentences that gave limits by position (the compressor, the effects, the noise gate, the tape wobble) now name each value, and the effects table adds the bitcrush's limits and the chorus's and phaser's defaults.
+- **A reference of the helpers a composition script calls** (`references/compose-helpers.md`, and `compose-helpers-blocks.md` for the blocks): each call of `musiclib.builder`, `expression`, `voicing`, `harmony` and `blocks` with every argument and its default, and the values arguments take by name (the drum feels, the bass and accompaniment figures, the chord qualities). Both pages are written from the docstrings, and a test fails while they differ.
+- SKILL.md's list of commands shows what its steps ask for and only `commands.md` showed: `sounds` (it takes no `--config`), `audition`, `vocabulary`, and the one-line call that prints the piece's seed. The comments say that `--role` is a kind of sound for `sounds` and the part's role for `effects`.
+- **Four look-up guides set out as lists** (`commands.md`, `outputs.md`, `performance-and-mix.md`, `setup.md`): a command, a key or a sentence a line where there were paragraphs of up to 8,700 characters, so that a search finds the line it wants. Their sentences are the ones they had; `commands.md` and `setup.md` gained five sub-headings between them.
+- **Three things the documents did not say:** a `filter_sweep` or a level automation that ends a loop elsewhere than it began jumps at the seam (`game-music.md`); a `filter_sweep` runs straight in Hz from point to point, so an opening from 420 Hz to 15 kHz written as two points passes nearly half of its octaves in its first eighth (write a point a beat or so along the curve you want); and `clock.rubato` spans are not added together, so a span that begins inside another puts the tempo back up before it slows.
+- **The guides' sources in one file** (`references/sources.md`): each guide keeps its citations by author and year and one line that points to its list. Fourteen references were missing from the lists and are added: four that stood in no list, four that only the vocabulary's data held, and six lines that point to the guide whose list has the entry.
+- **For contributors**: `AGENTS.md`, a code of conduct (Contributor Covenant 2.0) and, in `CONTRIBUTING.md`, a map of which module and which check hold each part of the skill.
+- **Repository tests** for the documents: every command line a guide shows parses as its script parses it; every field the validator knows stands on a schema page, and the first page's table names the page of each field of the project, a part and a note; every guide has its row in SKILL.md's reference map; the helper page is what its tool writes; a guide's list stands in `sources.md`; in a guide with a list there, every citation by author and year finds its entry.
+- **A topic for plugin repositories**: `references/plugins.md` and the Plugins form of Discussions ask a plugin's author to give its repository the GitHub topic `music-skill-plugin`, so that GitHub's page for the topic lists it. Anyone can give a repository a topic, so that list is nobody's review, and the skill never searches it.
+
+### Changed
+
+- **`vst3 setup` and `vst3 params` no longer describe every parameter of a plugin before they set or list one.** On Surge XT, which has 2,855 parameters, a setup took about two minutes and takes about a second.
+- **After the upgrade, once:** every stem is processed again, to the same samples. A part of engine `vst3` is synthesized again (Surge XT through the VST3 host with new random detail, a repeatable plugin to the same audio), a part's VST3 effects take a new take, and a `vst3 check` measurement is out of date until the check runs again (`review` notes such a part as unchecked).
+- `studio.py start` gives each VST3 part its two commands (`vst3 setup`, `vst3 check`) with the plugin, the part, the project and the configuration filled in, where it gave one line for all such parts with the names left to work out. `studio.py instruments` that finds no bank preset but a synth preset names it as `start` and `audition` take it (`synth:<name>`).
+- `studio.py effects --describe` and the messages that named `schema.md` name the page that now holds the field.
+- The code's comments say what the code does; notes on how a line came to be are no longer in the public files, but for the files whose bytes are part of a cache key, which are left as they were so that no part is synthesized again for a comment.
+- **A plugin pack that declares it needs a skill before 0.15** (`"skill": ">=0.14,<0.15"`) is refused by this version, as its author declared: install and enable a version of the pack that takes 0.15 and pin the project to it (`studio.py plugin pin`, or the script's `song.pin(...)` line), or keep 0.14 for that project.
+- The selfcheck with a configuration takes about 40 minutes where it took about 65, with every check and assertion it had and three new checks (315), and keeps its temporary files and the bytecode Python compiles for it under `--work`. CI runs a change that touches only prose on a short path in each of its five setups, and keeps the Windows downloads between runs.
+
+### Fixed
+
+- **`vst3 setup` left two marks in a Surge XT state that nothing had asked for**: one of the patch's own values overwritten in every state set with a value, and the patch marked as edited where a setup changed nothing. A fresh setup now saves the value set and no more. A state saved before keeps what it holds.
+- **A parameter that exists only once another is set** (a filter's subtype after its type) is set in the order given; it was refused.
+- **`vst3 setup` on a saved state of a plugin that shows a host none of a restored state's values** (Surge XT): a value put back to the one the plugin showed, a volume saved at -6 dB set to 0 dB, was reported as set and stayed as it was. It is set through another value, and the state holds it (a patch that was saved untouched is then marked as edited, and its part synthesized once more). A value the plugin keeps nowhere in its state (a host's bypass set to `Bypassed`), set beside one that changed the state, was reported as set too; it is refused. A parameter that appears once another is set (a wavetable's morph after the oscillator's type) is waited for; it was said to be missing.
+- **`vst3 setup` took a text the plugin lists for values it does not offer**: Surge XT lists `None` for a filter's subtype where the type has subtypes of its own, and kept the type's last subtype for it (on LP 12 dB, Clean), in a patch that had held another subtype too, while the setup reported `None`. Such a text is refused, with the one the state keeps in its place, and nothing is saved.
+- **The review of a loop asked about a pitch that nothing plays**: a part without a pitch (a synth patch of noise alone, such as a riser or a downlifter) was read by its key at the loop's seam. Such a part is counted there as a part, as the rest of the review reads it.
+- **A plugin pack's preview** said that the same command with `--yes` installs a pack whose needs the configuration does not meet (one made for an earlier skill, or needing a plugin that is not enabled), and `--yes` then refused it. The preview says what would be refused.
+- **A setup on a Python without pip** downloaded the Surge XT archive and then said that no wheel fitted the platform. It says that pip is missing before anything is downloaded, leaves Surge XT out and names what to do (`references/setup.md`).
+- SKILL.md's reference map names `plugins.md`, the one guide it had left out.
+
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

@@ -11,6 +11,7 @@ writes, in the round's folder:
 
 The draft is the same audio as a full render; deliver a full render (studio.py render).  The cache is shared with the
 other rounds and renders of the project: by default the folder `cache` next to the round."""
+
 import os
 import re
 import time
@@ -25,12 +26,14 @@ KIND = 'music-production round'  # in round.json: what made the folder (clean re
 def render_folder(path):
     """A render folder, or the render inside a round's folder.  Neither may be a link: the commands that take one
     hold its work lock and write their report into it, and through a link both went wherever it led, as a round from
-    elsewhere whose render/ is a link to another folder (GPT's security audit of 0.5, S03)."""
+    elsewhere whose render/ is a link to another folder."""
     path = Path(path)
     inner = path / 'render' if (path / 'round.json').is_file() else path
     for p in dict.fromkeys((path, inner)):
         if files.linked(p):
-            raise ValueError(f'{p} is a link; give the folder itself (a render folder is never read or written through a link)')
+            raise ValueError(
+                f'{p} is a link; give the folder itself (a render folder is never read or written through a link)'
+            )
     return inner
 
 
@@ -52,11 +55,16 @@ def since(reviewed, before):
     if not isinstance(old, dict) or not isinstance(old.get('questions'), list):
         return None
     from collections import Counter
+
     was = Counter(q['id'] for q in old['questions'] if isinstance(q, dict) and isinstance(q.get('id'), str))
     now = Counter(q['id'] for q in reviewed['questions'])
     moved = answered_moved(old, reviewed)
-    return {'new': sorted((now - was).elements()), 'gone': sorted((was - now).elements()), 'previous': Path(before).parent.name,
-            **({'answered_moved': moved} if moved else {})}
+    return {
+        'new': sorted((now - was).elements()),
+        'gone': sorted((was - now).elements()),
+        'previous': Path(before).parent.name,
+        **({'answered_moved': moved} if moved else {}),
+    }
 
 
 def answered_moved(old, reviewed):
@@ -68,7 +76,8 @@ def answered_moved(old, reviewed):
     a finding come back under its decision (`was` 0)."""
     count = lambda text: int(m.group(1)) if (m := re.match(r'(\d+)\b', text)) else None
     figures = lambda text: re.findall(r'\d+(?:\.\d+)?', text)
-    rows = lambda key: [q for q in (old.get(key) if isinstance(old.get(key), list) else []) if isinstance(q, dict)]   # (a record may have been edited)
+    # (a record may have been edited)
+    rows = lambda key: [q for q in (old.get(key) if isinstance(old.get(key), list) else []) if isinstance(q, dict)]
     earlier = {}
     for q in rows('answered'):
         if isinstance(q.get('id'), str) and isinstance(q.get('text'), str):
@@ -83,9 +92,9 @@ def answered_moved(old, reviewed):
                 out.append({'id': q['id'], 'was': 0, 'now': count(q['text'])})
         else:
             then = earlier[q['id']].pop(0)
-            elsewhere = bool(then.get('places') and q.get('places') and then['places'] != q['places'])   # review.places
+            elsewhere = bool(then.get('places') and q.get('places') and then['places'] != q['places'])  # review.places
             if then.get('rule') and then.get('rule') == q.get('rule'):
-                # 0.12 (B5, 0.11.0's #10): both rounds kept what they counted as fields (review.answer_fields), read here
+                # both rounds kept what they counted as fields (review.answer_fields), read here
                 a, b = then.get('count'), q.get('count')
                 if a is not None and b is not None:
                     if b > a:
@@ -110,8 +119,7 @@ def first_plan(before):
     """The plan as first written, from the round of the render `before`: its `plan_first`, or its plan where that
     round was the first to have one; None where there is none.  A plan cut by an unreleased form of excerpt.py (it
     carries `outside_passage`) lost part of the piece's plan, so no round is carried on from it: taken for the first
-    plan, it reported commitments as changed that the cut had dropped, round after round (the final review's second
-    look, SR01)."""
+    plan, it reported commitments as changed that the cut had dropped, round after round."""
     if before is None or Path(before).name != 'render':
         return None
     try:
@@ -124,9 +132,11 @@ def first_plan(before):
     if not isinstance(first, dict):
         return None
     if 'outside_passage' in first:
-        raise ValueError(f'{Path(before).parent.name}: that round keeps a plan cut by an unreleased form of excerpt.py, which '
-                         'lost part of the piece\'s plan, so no round is carried on from it. Start the rounds again without '
-                         '--previous, or give a round of the whole piece as --previous.')
+        raise ValueError(
+            f'{Path(before).parent.name}: that round keeps a plan cut by an unreleased form of excerpt.py, which '
+            "lost part of the piece's plan, so no round is carried on from it. Start the rounds again without "
+            '--previous, or give a round of the whole piece as --previous.'
+        )
     return first
 
 
@@ -139,13 +149,14 @@ def keep_plan(record, p, before):
     first = first_plan(before)
     if not isinstance(plan, dict):
         # A round whose project has no plan still carries the first one on: without it the plan written again a
-        # round later was taken for the first (the review of 0.7's code, F05).  That the plan is gone is shown.
+        # round later was taken for the first.  That the plan is gone is shown.
         if not isinstance(first, dict):
             return None
         record['plan_first'] = first
         record['plan_changed'] = ['the whole plan (the project has none now)']
         return record['plan_changed']
     from .plan import changed
+
     record['plan'] = plan
     record['plan_first'] = first if isinstance(first, dict) else plan
     moved = [m['where'] for m in changed(record['plan_first'], plan)]
@@ -154,8 +165,19 @@ def keep_plan(record, p, before):
     return moved
 
 
-def revision_round(project_file, output, config_file, previous=None, cache=None, spans=(), reference=None, jobs=None,
-                   show=print, clip=None, profiles=None):
+def revision_round(
+    project_file,
+    output,
+    config_file,
+    previous=None,
+    cache=None,
+    spans=(),
+    reference=None,
+    jobs=None,
+    show=print,
+    clip=None,
+    profiles=None,
+):
     """Run a round into the new folder `output`, passing each step's summary to `show` as soon as the step is done (a
     failed render still leaves the review shown); returns the round's record, also saved as round.json.  With `clip`
     (an MP3 path) and a previous round, the comparison also writes the change old then new at one loudness."""
@@ -164,17 +186,23 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
     from .compare import clip as make_clip, compare
     from .render import render, stopped
     from .review import review
+
     output = Path(output)
     files.fresh(output, 'outputs never overwrite, so choose a new folder')
     before = render_folder(previous) if previous else None
     if before is not None and not (before / 'report.json').is_file():
         raise ValueError(f'--previous {previous}: no render there (a round folder or a render folder)')
     if before is not None and stopped(before):
-        raise ValueError(f'--previous {previous}: that render stopped before it finished ({stopped(before)}); name one that finished')
+        raise ValueError(
+            f'--previous {previous}: that render stopped before it finished ({stopped(before)}); name one that finished'
+        )
     first_plan(before)  # a round no round may be carried on from is refused before anything is written
     if clip is not None and (before is None or files.occupied(clip)):
-        raise ValueError('--clip needs --previous: the clip plays the previous round, then this one' if before is None
-                         else f'{clip} exists; outputs never overwrite, so choose a new path')
+        raise ValueError(
+            '--clip needs --previous: the clip plays the previous round, then this one'
+            if before is None
+            else f'{clip} exists; outputs never overwrite, so choose a new path'
+        )
     started, seconds = time.monotonic(), {}
     mark = [started]
 
@@ -201,30 +229,44 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
                 return os.path.relpath(Path(path).resolve(), output.resolve()).replace(os.sep, '/')
             except ValueError:
                 return str(Path(path).resolve())
-        # 0.12 (B5, 0.11.0's #1): the project as validated is the round's input for every step: review read it and the
+
+        # the project as validated is the round's input for every step: review read it and the
         # render re-read the file, so an edit saved meanwhile was rendered and not reviewed.  It is written into the
         # round's folder and rendered from there, and the record holds its digest.
         snapshot = output / 'round_input.json'
         save_json(snapshot, p)
         files.register(output, [snapshot])
-        record = {'kind': KIND, 'title': p['title'], 'project': here(project_file), 'project_sha256': digest(p),
-                  'input': snapshot.name, 'validation': validation,
-                  'status': 'FAIL', 'failed': None, 'previous': here(before) if before is not None else None,
-                  'review': 'review/score_review.json', 'render': 'render/report.json', 'analysis': None,
-                  'compare': None, 'seconds': seconds}
+        record = {
+            'kind': KIND,
+            'title': p['title'],
+            'project': here(project_file),
+            'project_sha256': digest(p),
+            'input': snapshot.name,
+            'validation': validation,
+            'status': 'FAIL',
+            'failed': None,
+            'previous': here(before) if before is not None else None,
+            'review': 'review/score_review.json',
+            'render': 'render/report.json',
+            'analysis': None,
+            'compare': None,
+            'seconds': seconds,
+        }
         # The round's folder holds its record from the start, and whatever step stops the round, the record says which.
         save_json(output / 'round.json', record)
         files.register(output, [output / 'round.json'])
         step = 'states'
         try:
-            from . import vst3   # 0.14 (design V2): the round's project carries its states beside it; a missing one is its failure (Astra p014c)
+            from . import vst3  # the round's project carries its states beside it; a missing one is its failure
+
             files.register(output, vst3.copy_states(p, Path(project_file).resolve().parent, output))
             step = 'review'
             from . import plugins
-            # vst3 check's profiles where --profiles names them, for review alone (the 0.14 walkthrough: no command set the
+
+            # vst3 check's profiles where --profiles names them, for review alone (no command set the
             # configuration's vst3_profiles, and review had no option for them); the render reads no profile
             seen = {**cfg, 'vst3_profiles': str(profiles)} if profiles and isinstance(cfg, dict) else cfg
-            reviewed = review(plugins.resolve(p), output / 'review', seen)   # a plugin preset read as it plays (0.14)
+            reviewed = review(plugins.resolve(p), output / 'review', seen)  # a plugin preset read as it plays
             record['questions'] = len(reviewed['prompts'])
             changed = since(reviewed, before)
             if changed is not None:
@@ -235,11 +277,19 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
             lap('review')
             show(summary.review(reviewed, output / 'review', changed, moved))
             step = 'render'
-            # the configuration as read at the round's start (B5: an edit to the file during a round is not seen by half of it)
-            rendered = render(snapshot, output / 'render', config_file,
-                              Path(cache) if cache else output.parent / 'cache', jobs=jobs, draft=True, config=cfg)
-            # the render's own status; the round's is written only once its last stage is done (0.12, B5: 0.11.0's #5,
-            # a round whose analysis failed was left as DRAFT_PASS beside its failed step)
+            # the configuration as read at the round's start (an edit to the file during a round is not seen by half of
+            # it)
+            rendered = render(
+                snapshot,
+                output / 'render',
+                config_file,
+                Path(cache) if cache else output.parent / 'cache',
+                jobs=jobs,
+                draft=True,
+                config=cfg,
+            )
+            # the render's own status; the round's is written only once its last stage is done
+            # (a round whose analysis failed was left as DRAFT_PASS beside its failed step)
             record['render_status'] = rendered['status']
             lap('render')
             show(summary.render(rendered, output / 'render'))
@@ -253,8 +303,7 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
             if before is not None:
                 step = 'compare'
                 # The previous round's render, held while it is read, the clip's reading of its master included
-                # (clean leaves it alone; it was let go before the clip, and a clean could take that master; found by
-                # GPT Pro's fourth review of 0.4.0).
+                # (clean leaves it alone; it was let go before the clip, and a clean could take that master).
                 with files.working(before):
                     compared = compare(before, output / 'render')
                     if clip is not None:
@@ -267,6 +316,7 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
                 name = before.parent.name if in_round else before.name
                 compare_file = output / 'render' / f'compare_{name}.json'
                 from .compare import portable
+
                 save_json(compare_file, portable(compared, compare_file.parent))
                 files.register(output / 'render', [compare_file])
                 if isinstance(compared.get('clip'), dict) and compared['clip'].get('file'):
@@ -276,8 +326,9 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
                 show(summary.compare(compared, compare_file))
             else:
                 show('No previous round to compare with (--previous names one).')
-            # 0.12 (D4): the plan's intensities beside the levels the render measured, a description
+            # the plan's intensities beside the levels the render measured, a description
             from .plan import arc as planned_arc
+
             shape = planned_arc(p, rendered)
             if shape is not None:
                 record['arc'] = shape
@@ -292,6 +343,9 @@ def revision_round(project_file, output, config_file, previous=None, cache=None,
             record['runtime_seconds'] = round(time.monotonic() - started, 2)
             save_json(output / 'round.json', record)
             files.register(output, [output / 'round.json'])
-        show(f'Round {output.name}: {record["status"]} in {record["runtime_seconds"]:.1f} s ('
-             + ', '.join(f'{k} {v:.1f}' for k, v in seconds.items()) + f'). Next round: --previous {output}')
+        show(
+            f'Round {output.name}: {record["status"]} in {record["runtime_seconds"]:.1f} s ('
+            + ', '.join(f'{k} {v:.1f}' for k, v in seconds.items())
+            + f'). Next round: --previous {output}'
+        )
         return record

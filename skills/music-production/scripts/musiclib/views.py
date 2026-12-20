@@ -1,7 +1,6 @@
 """Views of a written score: figures an agent that cannot hear can read its piece by.
 
-Four tables, each counted from the project file alone and each named for its rule (research/design-0.7.md, 4.1;
-the fourth from 0.11):
+Four tables, each counted from the project file alone and each named for its rule:
 
 - `parts_by_section`: which parts sound in each section, with their attacks, register and loudness there.  A part
   sounds in a section when a note of it does, attacked in the section or held into it.
@@ -16,6 +15,7 @@ the fourth from 0.11):
 They describe.  None of them says a piece is good, and a figure is compared only with one counted the same way.
 Times are written beats (quarter notes); performance timing is left out, velocities come from the performance.
 """
+
 from collections import Counter
 
 from . import harmony
@@ -34,7 +34,23 @@ EPS = 1e-6
 KINDS = {
     'triad': ('', 'maj', 'M', 'm', 'min', '-', '5', 'sus2', 'sus4', 'sus', 'dim', 'o', 'aug', '+'),
     'added': ('6', 'm6', 'add9', 'madd9', '6/9', '69', '6/9#11', '69#11'),
-    'seventh': ('7', 'maj7', 'M7', 'm7', 'min7', '-7', 'mMaj7', 'mmaj7', '7sus4', '7sus', 'dim7', 'o7', 'm7b5', 'ø', 'ø7'),
+    'seventh': (
+        '7',
+        'maj7',
+        'M7',
+        'm7',
+        'min7',
+        '-7',
+        'mMaj7',
+        'mmaj7',
+        '7sus4',
+        '7sus',
+        'dim7',
+        'o7',
+        'm7b5',
+        'ø',
+        'ø7',
+    ),
     'extended': ('9', 'maj9', 'M9', 'm9', '11', 'm11', '13', 'maj13', 'm13', '9sus4', '13sus', '13sus4'),
     'altered': ('7#5', '+7', '7b5', '7b9', '7#9', '7#11', 'maj7#11', '7b13', '9#11', 'maj9#11', 'maj13#11'),
 }
@@ -43,7 +59,10 @@ KIND_OF = {quality: kind for kind, qualities in KINDS.items() for quality in qua
 
 def spans(p, clock):
     """[(section id, first beat, beat after the last, bars)] of the project's sections."""
-    return [(s['id'], clock.bar_beat(s['start_bar']), clock.bar_beat(s['start_bar'] + s['bars']), s['bars']) for s in p.get('sections', [])]
+    return [
+        (s['id'], clock.bar_beat(s['start_bar']), clock.bar_beat(s['start_bar'] + s['bars']), s['bars'])
+        for s in p.get('sections', [])
+    ]
 
 
 def parts_by_section(p, clock=None):
@@ -60,8 +79,12 @@ def parts_by_section(p, clock=None):
             if not inside:
                 continue
             attacks = [n for n in inside if n['on'] >= lo - EPS]
-            row = {'role': t.get('role'), 'attacks': len(attacks), 'held_in': len(inside) - len(attacks),
-                   'notes_per_bar': round(len(attacks) / max(bars, 1), 2)}
+            row = {
+                'role': t.get('role'),
+                'attacks': len(attacks),
+                'held_in': len(inside) - len(attacks),
+                'notes_per_bar': round(len(attacks) / max(bars, 1), 2),
+            }
             if not unpitched(t):
                 row['low'], row['high'] = min(n['pitch'] for n in inside), max(n['pitch'] for n in inside)
             perf = (t.get('performance') or {}).get('notes') or {}
@@ -97,26 +120,53 @@ def harmony_pace(p, clock=None):
     if not isinstance(entries, list) or not entries:
         return None
     # Sorted by beat and symbol and no further: two entries at one beat with one symbol and different transpositions
-    # pass validate, and sorting the parsed chords themselves compared two dicts (the review of 0.7's code, F06).
-    line = sorted(((clock.bar_beat(h['bar'] - 1) + h.get('beat', 0), h['symbol'],
-                    harmony.parse(h['symbol'], h.get('transpose_semitones', 0))) for h in entries), key=lambda e: e[:2])
+    # pass validate, and sorting the parsed chords themselves compared two dicts.
+    line = sorted(
+        (
+            (
+                clock.bar_beat(h['bar'] - 1) + h.get('beat', 0),
+                h['symbol'],
+                harmony.parse(h['symbol'], h.get('transpose_semitones', 0)),
+            )
+            for h in entries
+        ),
+        key=lambda e: e[:2],
+    )
     events, before = [], None
     for beat, symbol, chord in line:
         ident = _identity(chord, symbol)
-        events.append((beat, ident != before and before is not None, KIND_OF.get(chord['quality'], 'unknown') if chord else 'unknown',
-                       before is None))
+        events.append(
+            (
+                beat,
+                ident != before and before is not None,
+                KIND_OF.get(chord['quality'], 'unknown') if chord else 'unknown',
+                before is None,
+            )
+        )
         before = ident
     bars = p['clock']['bars']
-    out = {'entries': len(events), 'changes': sum(1 for e in events if e[1]),
-           'entries_per_bar': round(len(events) / bars, 2), 'changes_per_bar': round(sum(1 for e in events if e[1]) / bars, 2),
-           'kinds': dict(Counter(e[2] for e in events if e[1] or e[3])),
-           'unknown': sorted({s for _, s, c in line if c is None}), 'sections': []}
+    out = {
+        'entries': len(events),
+        'changes': sum(1 for e in events if e[1]),
+        'entries_per_bar': round(len(events) / bars, 2),
+        'changes_per_bar': round(sum(1 for e in events if e[1]) / bars, 2),
+        'kinds': dict(Counter(e[2] for e in events if e[1] or e[3])),
+        'unknown': sorted({s for _, s, c in line if c is None}),
+        'sections': [],
+    }
     for name, lo, hi, n in spans(p, clock):
         inside = [e for e in events if lo - EPS <= e[0] < hi - EPS]
         changes = sum(1 for e in inside if e[1])
-        out['sections'].append({'section': name, 'bars': n, 'entries': len(inside), 'changes': changes,
-                                'changes_per_bar': round(changes / max(n, 1), 2),
-                                'kinds': dict(Counter(e[2] for e in inside if e[1] or e[3]))})
+        out['sections'].append(
+            {
+                'section': name,
+                'bars': n,
+                'entries': len(inside),
+                'changes': changes,
+                'changes_per_bar': round(changes / max(n, 1), 2),
+                'kinds': dict(Counter(e[2] for e in inside if e[1] or e[3])),
+            }
+        )
     return out
 
 
@@ -160,28 +210,43 @@ def melody_rhythm(p, clock=None):
         kinds = attack_kinds(onsets, bpb, meter, end, clock)
         stretches = runs(t['notes'])
         # The longest in time: with a change of tempo the run of most beats is not the one that lasts longest, and
-        # its seconds were shown as the longest (the review of 0.7's code, F12).
+        # its seconds were shown as the longest.
         a, b = max(stretches, key=lambda r: (clock.seconds(r[1]) - clock.seconds(r[0]), r[1] - r[0]))
         patterns = {}
         for on in onsets:
             if clock.uniform:
                 patterns.setdefault(int(on // bpb + 1e-9), set()).add(tick(on % bpb))
-            else:   # a bar's rhythm is told apart from another meter's, 3/4 from 6/8 too (0.12, B4; Astra's review b012a)
-                bar, off = clock.split(on)   # (not `b`, the longest run's end)
+            else:  # a bar's rhythm is told apart from another meter's, 3/4 from 6/8 too
+                bar, off = clock.split(on)  # (not `b`, the longest run's end)
                 patterns.setdefault(bar, {('meter', tuple(clock.meter_of(bar)))}).add(tick(off))
         line = top_line(t['notes'])
-        row = {'part': t['id'], 'attacks': len(onsets),
-               'syncopated_pct': round(100 * sum(1 for _, s, _ in kinds if s) / len(onsets), 1),
-               'pushes_pct': round(100 * sum(1 for _, _, q in kinds if q) / len(onsets), 1),
-               'longest_run': {'beats': round(b - a, 3), 'seconds': round(clock.seconds(b) - clock.seconds(a), 2),
-                               'from_bar': clock.split(a)[0] + 1, 'to_bar': clock.split(b - EPS)[0] + 1},
-               'bar_rhythms': len({frozenset(v) for v in patterns.values()}), 'sections': []}
+        row = {
+            'part': t['id'],
+            'attacks': len(onsets),
+            'syncopated_pct': round(100 * sum(1 for _, s, _ in kinds if s) / len(onsets), 1),
+            'pushes_pct': round(100 * sum(1 for _, _, q in kinds if q) / len(onsets), 1),
+            'longest_run': {
+                'beats': round(b - a, 3),
+                'seconds': round(clock.seconds(b) - clock.seconds(a), 2),
+                'from_bar': clock.split(a)[0] + 1,
+                'to_bar': clock.split(b - EPS)[0] + 1,
+            },
+            'bar_rhythms': len({frozenset(v) for v in patterns.values()}),
+            'sections': [],
+        }
         for name, lo, hi, n in spans(p, clock):
             inside = [k for k in kinds if lo - EPS <= k[0] < hi - EPS]
             gaps = sum(1 for (_, e), (s, _) in zip(stretches, stretches[1:]) if lo - EPS <= e < hi - EPS)
-            row['sections'].append({'section': name, 'attacks': len(inside),
-                                    'syncopated': sum(1 for _, s, _ in inside if s), 'pushes': sum(1 for _, _, q in inside if q),
-                                    'rests': gaps, 'phrases': len(phrases([x for x in line if lo - EPS <= x['on'] < hi - EPS]))})
+            row['sections'].append(
+                {
+                    'section': name,
+                    'attacks': len(inside),
+                    'syncopated': sum(1 for _, s, _ in inside if s),
+                    'pushes': sum(1 for _, _, q in inside if q),
+                    'rests': gaps,
+                    'phrases': len(phrases([x for x in line if lo - EPS <= x['on'] < hi - EPS])),
+                }
+            )
         out.append(row)
     return out
 
@@ -192,8 +257,21 @@ def melody_rhythm(p, clock=None):
 # ninths, clusters).
 TRIADS = {(0, 4, 7), (0, 3, 7), (0, 3, 6), (0, 4, 8)}
 SUSPENDED = {(0, 5, 7), (0, 2, 7)}
-SEVENTHS = {(0, 4, 7, 10), (0, 4, 7, 11), (0, 3, 7, 10), (0, 3, 7, 11), (0, 3, 6, 10), (0, 3, 6, 9), (0, 4, 8, 10), (0, 4, 8, 11),
-            (0, 4, 10), (0, 3, 10), (0, 4, 11), (0, 3, 11)}   # (the last four: shells, root, third and seventh)
+# (the last four: shells, root, third and seventh)
+SEVENTHS = {
+    (0, 4, 7, 10),
+    (0, 4, 7, 11),
+    (0, 3, 7, 10),
+    (0, 3, 7, 11),
+    (0, 3, 6, 10),
+    (0, 3, 6, 9),
+    (0, 4, 8, 10),
+    (0, 4, 8, 11),
+    (0, 4, 10),
+    (0, 3, 10),
+    (0, 4, 11),
+    (0, 3, 11),
+}
 
 
 def chord_kind(shape):
@@ -221,8 +299,8 @@ def _median(values):
     return float(values[k]) if len(values) % 2 else (values[k - 1] + values[k]) / 2
 
 
-def accompaniment(p, clock=None, min_bars=4, presence=.75):
-    """For each pitched part with notes that is not a melody (0.11): how many bar rhythms and chords it plays and how much
+def accompaniment(p, clock=None, min_bars=4, presence=0.75):
+    """For each pitched part with notes that is not a melody: how many bar rhythms and chords it plays and how much
     of it the commonest of each takes, over the piece and section by section: {'part', 'role', 'bars', 'rhythms', 'rhythm',
     'rhythm_share', 'attacks', 'chords', 'shapes', 'shape', 'shape_share', 'kind', 'kind_share', 'kinds', 'register',
     'length', 'sections', 'short', 'absent'}.
@@ -238,7 +316,7 @@ def accompaniment(p, clock=None, min_bars=4, presence=.75):
     of its bars; such a section where it does not is listed in `absent`.  A shorter section is described in `short` where
     the part attacks in it and listed in `absent` where it does not: no comparison reads it, but a part does not keep one
     rhythm through a stretch whose short section it rests in or plays otherwise (review.unchanging; a two-bar
-    turnaround and a two-bar rest went unseen: Astra's review b011c).  `kinds` is in every row, empty where the part
+    turnaround and a two-bar rest went unseen).  `kinds` is in every row, empty where the part
     plays no chords there.  A description: one rhythm and one chord throughout is no fault in itself."""
     clock = clock or Clock(p)
     bpb = clock.beats_per_bar
@@ -264,15 +342,17 @@ def accompaniment(p, clock=None, min_bars=4, presence=.75):
                 chords[on] = tuple(sorted({q - low for q in pitches}))
 
         def described(bar_ids, onsets, out_of=None):
-            # under clock.meters a rhythm is a meter's: bars of two meters never count as one rhythm (0.12, B4)
+            # under clock.meters a rhythm is a meter's: bars of two meters never count as one rhythm
             meter_of = (lambda b: None) if clock.uniform else (lambda b: tuple(clock.meter_of(b)))
             rhythms = Counter((frozenset(bars[b]), meter_of(b)) for b in bar_ids)
             shapes = Counter(chords[o] for o in onsets if o in chords)
             row = {'bars': len(bar_ids), 'rhythms': len(rhythms)}
             if rhythms:
                 (top, top_meter), n = max(rhythms.items(), key=lambda kv: (kv[1], sorted(kv[0][0]), kv[0][1] or ()))
-                row.update(rhythm=(f'{top_meter[0]}/{top_meter[1]}: ' if top_meter else '') + _beats(top),
-                           rhythm_share=round(n / (out_of or len(bar_ids)), 3))
+                row.update(
+                    rhythm=(f'{top_meter[0]}/{top_meter[1]}: ' if top_meter else '') + _beats(top),
+                    rhythm_share=round(n / (out_of or len(bar_ids)), 3),
+                )
             row.update(attacks=len(onsets), chords=sum(shapes.values()), shapes=len(shapes))
             if shapes:
                 top, n = max(shapes.items(), key=lambda kv: (kv[1], kv[0]))
@@ -281,25 +361,42 @@ def accompaniment(p, clock=None, min_bars=4, presence=.75):
                 top, n = max(kinds.items(), key=lambda kv: (kv[1], kv[0]))
                 row.update(kind=top, kind_share=round(n / sum(kinds.values()), 3), kinds=dict(kinds))
             else:
-                row['kinds'] = {}   # a section of single notes has its count too, as the piece has (Astra's review b011c)
+                row['kinds'] = {}  # a section of single notes has its count too, as the piece has
             notes = [x for o in onsets for x in at[o]]
             row.update(register=_median(q for q, _ in notes), length=_median(d for _, d in notes))
             return row
-        row = {'part': t['id'], 'role': t.get('role'), **described(sorted(bars), list(at)), 'sections': [], 'short': [],
-               'absent': []}
+
+        row = {
+            'part': t['id'],
+            'role': t.get('role'),
+            **described(sorted(bars), list(at)),
+            'sections': [],
+            'short': [],
+            'absent': [],
+        }
         for name, lo, hi, n in sections:
             first, last = clock.split(lo)[0], clock.split(hi - EPS)[0]
             inside = [b for b in sorted(bars) if first <= b <= last]
             if n < min_bars:
                 if inside:
-                    row['short'].append({'section': name, 'section_bars': n,
-                                         **described(inside, [o for o in at if lo - EPS <= o < hi - EPS], out_of=n)})
+                    row['short'].append(
+                        {
+                            'section': name,
+                            'section_bars': n,
+                            **described(inside, [o for o in at if lo - EPS <= o < hi - EPS], out_of=n),
+                        }
+                    )
                 else:
                     row['absent'].append(name)
                 continue
             if len(inside) >= presence * n:
-                row['sections'].append({'section': name, 'section_bars': n,
-                                        **described(inside, [o for o in at if lo - EPS <= o < hi - EPS], out_of=n)})
+                row['sections'].append(
+                    {
+                        'section': name,
+                        'section_bars': n,
+                        **described(inside, [o for o in at if lo - EPS <= o < hi - EPS], out_of=n),
+                    }
+                )
             else:
                 row['absent'].append(name)
         out.append(row)
@@ -307,54 +404,88 @@ def accompaniment(p, clock=None, min_bars=4, presence=.75):
 
 
 def treatment(p):
-    """Each part's processing (0.11, the second part): the catalog's tools its mix and kit use and their kinds
+    """Each part's processing (the second part): the catalog's tools its mix and kit use and their kinds
     (effectscatalog.part_tools), beside what the map of the style governing the mix documents for its role (style-maps.json
     `treatments`: each entry's kind, how usual its source says it is, its context and source, `none` where the source says
     the role takes little or none of it, and whether the part has a tool of that kind; `borrowed_from`, the family whose map
     the entries are, where the style's family borrows it for the role).  `stand_ins`: its tools of the
     skill's own that stand in for a plugin's where Surge XT Effects is missing, each with the plugin tools its catalog entry
     names (effectscatalog.stands_in).  A Surge XT part's preset may carry effects of its own (`preset_effects`), and so may
-    a VST3 instrument's state (`plugin_effects`), which are not read.  `vst3_fx` (0.14): the plugins of the part's
-    mix.vst3_fx, in order; they are no tools of the catalog and their kinds are not read (the second walkthrough of 0.14
-    found a part with a VST3 delay shown as without one).  A description: what a style documents is no rule for every
+    a VST3 instrument's state (`plugin_effects`), which are not read.  `vst3_fx`: the plugins of the part's
+    mix.vst3_fx, in order; they are no tools of the catalog and their kinds are not read (a part
+    with a VST3 delay was shown as without one).  A description: what a style documents is no rule for every
     part (an entry may concern one instrument of the role, as an electric piano's tremolo does), and nothing here asks."""
     from . import effectscatalog, styles
+
     try:
         entry = styles.governing(styles.parse(p.get('style')), 'mix')
     except ValueError:
-        entry = None   # (validation refuses a style that is not an entry; a view never stops a review)
+        entry = None  # (validation refuses a style that is not an entry; a view never stops a review)
     rows = []
     for t in p['tracks']:
         ids = effectscatalog.part_tools(t)
         kinds = effectscatalog.kinds_of(ids)
-        documented, _, lent = effectscatalog.treatments(entry, t.get('role')) if entry and t.get('role') else ([], None, None)
+        documented, _, lent = (
+            effectscatalog.treatments(entry, t.get('role')) if entry and t.get('role') else ([], None, None)
+        )
         fx3 = vst3_slots(t)
-        rows.append({'part': t['id'], 'role': t.get('role'), 'tools': ids, 'kinds': kinds,
-                     'character_tools': sum(1 for i in ids if set(effectscatalog.tools()[i]['kinds']) & set(effectscatalog.CHARACTER)),
-                     'stand_ins': {i: effectscatalog.stands_in(effectscatalog.tools()[i]) for i in ids if effectscatalog.stands_in(effectscatalog.tools()[i])},
-                     **({'preset_effects': True} if t.get('engine') == 'surge' else {}),
-                     **({'plugin_effects': True} if t.get('engine') == 'vst3' else {}),
-                     **({'vst3_fx': fx3} if fx3 else {}),
-                     **({'borrowed_from': lent} if lent else {}),
-                     'documented': [{'kind': d['kind'], 'how': d['how'], 'context': d.get('context'), 'source': d['source'],
-                                     **({'also': list(d['also'])} if d.get('also') else {}),
-                                     **({'none': True} if d.get('none') else {}), 'has': d['kind'] in kinds} for d in documented]})
+        rows.append(
+            {
+                'part': t['id'],
+                'role': t.get('role'),
+                'tools': ids,
+                'kinds': kinds,
+                'character_tools': sum(
+                    1 for i in ids if set(effectscatalog.tools()[i]['kinds']) & set(effectscatalog.CHARACTER)
+                ),
+                'stand_ins': {
+                    i: effectscatalog.stands_in(effectscatalog.tools()[i])
+                    for i in ids
+                    if effectscatalog.stands_in(effectscatalog.tools()[i])
+                },
+                **({'preset_effects': True} if t.get('engine') == 'surge' else {}),
+                **({'plugin_effects': True} if t.get('engine') == 'vst3' else {}),
+                **({'vst3_fx': fx3} if fx3 else {}),
+                **({'borrowed_from': lent} if lent else {}),
+                'documented': [
+                    {
+                        'kind': d['kind'],
+                        'how': d['how'],
+                        'context': d.get('context'),
+                        'source': d['source'],
+                        **({'also': list(d['also'])} if d.get('also') else {}),
+                        **({'none': True} if d.get('none') else {}),
+                        'has': d['kind'] in kinds,
+                    }
+                    for d in documented
+                ],
+            }
+        )
     return {'style': entry, 'parts': rows}
 
 
 def vst3_slots(t):
     """The plugins a part's mix.vst3_fx names, in order (a slot written without one counts as nothing)."""
     slots = (t.get('mix') or {}).get('vst3_fx')
-    return [s['plugin'] for s in slots if isinstance(s, dict) and isinstance(s.get('plugin'), str)] if isinstance(slots, list) else []
+    return (
+        [s['plugin'] for s in slots if isinstance(s, dict) and isinstance(s.get('plugin'), str)]
+        if isinstance(slots, list)
+        else []
+    )
 
 
 def views(p):
     """The five views of a project."""
     clock = Clock(p)
     rows = parts_by_section(p, clock)
-    return {'parts_by_section': rows, 'part_sets': len(set(part_sets(rows))),
-            'harmony_pace': harmony_pace(p, clock), 'melody_rhythm': melody_rhythm(p, clock),
-            'accompaniment': accompaniment(p, clock), 'treatment': treatment(p)}
+    return {
+        'parts_by_section': rows,
+        'part_sets': len(set(part_sets(rows))),
+        'harmony_pace': harmony_pace(p, clock),
+        'melody_rhythm': melody_rhythm(p, clock),
+        'accompaniment': accompaniment(p, clock),
+        'treatment': treatment(p),
+    }
 
 
 ROLE_ORDER = ('melody', 'countermelody', 'accent', 'harmony', 'rhythm', 'texture', 'bass', 'drums')
@@ -378,52 +509,75 @@ def describe(v):
     rows = v['parts_by_section']
     if not rows:
         return ''
-    lines = ['The score at a glance (counted from the project; a description, not a judgement).',
-             'Parts by section: notes a bar; `held`: only notes begun earlier still sound; `.`: silent.']
+    lines = [
+        'The score at a glance (counted from the project; a description, not a judgement).',
+        'Parts by section: notes a bar; `held`: only notes begun earlier still sound; `.`: silent.',
+    ]
     parts = {}
     for r in rows:
         for name, row in r['parts'].items():
             parts.setdefault(name, row.get('role'))
     order = sorted(parts, key=lambda n: (ROLE_ORDER.index(parts[n]) if parts[n] in ROLE_ORDER else len(ROLE_ORDER), n))
-    # A role is the project's own text: escaped before the table is composed, so that it adds no line (0.8 step 1.6)
+    # A role is the project's own text: escaped before the table is composed, so that it adds no line
     parts = {n: one_line(str(r)) for n, r in parts.items()}
     label = max([len(f'{n} ({parts[n]})') for n in order] + [8])
     width = max([len(r['section']) for r in rows] + [4]) + 2
     for start in range(0, len(rows), WIDE):
-        block = rows[start:start + WIDE]
+        block = rows[start : start + WIDE]
         lines.append(f'  {"":{label}}' + ''.join(f'{r["section"]:>{width}}' for r in block))
         lines.append(f'  {"bars":{label}}' + ''.join(f'{r["bars"]:>{width}}' for r in block))
         for n in order:
-            lines.append(f'  {f"{n} ({parts[n]})":{label}}' + ''.join(f'{_cell(r["parts"].get(n)):>{width}}' for r in block))
+            lines.append(
+                f'  {f"{n} ({parts[n]})":{label}}' + ''.join(f'{_cell(r["parts"].get(n)):>{width}}' for r in block)
+            )
         lines.append(f'  {"sounding":{label}}' + ''.join(f'{len(r["parts"]):>{width}}' for r in block))
     sets = part_sets(rows)
-    lines.append(f'  {len(set(sets))} different set{"s" if len(set(sets)) != 1 else ""} of parts over {len(rows)} sections.')
+    lines.append(
+        f'  {len(set(sets))} different set{"s" if len(set(sets)) != 1 else ""} of parts over {len(rows)} sections.'
+    )
     h = v['harmony_pace']
     if h:
         by = ', '.join(f'{s["section"]} {s["changes_per_bar"]:g}' for s in h['sections'])
         kinds = ', '.join(f'{k} {n}' for k, n in sorted(h['kinds'].items(), key=lambda kv: -kv[1]))
-        lines.append(f'Harmony: {h["changes"]} chord changes in {h["entries"]} entries (a change is a chord that differs from the '
-                     f'one before it; the same chord written again is none), {h["changes_per_bar"]:g} a bar. By section: {by}. '
-                     f'Kinds of chord: {kinds}.' + (f' Not read: {", ".join(one_line(u) for u in h["unknown"])}.' if h['unknown'] else ''))
+        lines.append(
+            f'Harmony: {h["changes"]} chord changes in {h["entries"]} entries (a change is a chord that differs from the '
+            f'one before it; the same chord written again is none), {h["changes_per_bar"]:g} a bar. By section: {by}. '
+            f'Kinds of chord: {kinds}.'
+            + (f' Not read: {", ".join(one_line(u) for u in h["unknown"])}.' if h['unknown'] else '')
+        )
     acc = [a for a in v.get('accompaniment') or () if a.get('role') in ('rhythm', 'harmony')]
     if acc:
-        lines.append("Rhythm and harmony parts (a bar rhythm is the set of its attack positions; a chord's shape its semitones "
-                     'above its lowest note; every pitched part in score_review.json, views.accompaniment):')
+        lines.append(
+            "Rhythm and harmony parts (a bar rhythm is the set of its attack positions; a chord's shape its semitones "
+            'above its lowest note; every pitched part in score_review.json, views.accompaniment):'
+        )
     for a in acc:
-        chords = (f'; {a["chords"]} chords, {a["shapes"]} shape{"s" if a["shapes"] != 1 else ""}, the commonest {a["shape"]} in '
-                  f'{a["shape_share"]:.0%} of them ({", ".join(f"{k} {n}" for k, n in sorted(a["kinds"].items(), key=lambda kv: -kv[1]))})'
-                  if a.get('chords') else '; no chords')
-        by = '; '.join(f'{s["section"]} {s["rhythms"]} rhythm{"s" if s["rhythms"] != 1 else ""}'
-                       + (f', {s["shapes"]} shape{"s" if s["shapes"] != 1 else ""}' if s.get('chords') else '') for s in a['sections'])
-        lines.append(f'  {one_line(a["part"])} ({one_line(str(a["role"]))}): {a["bars"]} bars, {a["rhythms"]} bar rhythm{"s" if a["rhythms"] != 1 else ""}, '
-                     f'the commonest ({a["rhythm"]}) in {a["rhythm_share"]:.0%} of them{chords}' + (f'. By section: {by}' if by else '') + '.')
+        chords = (
+            f'; {a["chords"]} chords, {a["shapes"]} shape{"s" if a["shapes"] != 1 else ""}, the commonest {a["shape"]} in '
+            f'{a["shape_share"]:.0%} of them ({", ".join(f"{k} {n}" for k, n in sorted(a["kinds"].items(), key=lambda kv: -kv[1]))})'
+            if a.get('chords')
+            else '; no chords'
+        )
+        by = '; '.join(
+            f'{s["section"]} {s["rhythms"]} rhythm{"s" if s["rhythms"] != 1 else ""}'
+            + (f', {s["shapes"]} shape{"s" if s["shapes"] != 1 else ""}' if s.get('chords') else '')
+            for s in a['sections']
+        )
+        lines.append(
+            f'  {one_line(a["part"])} ({one_line(str(a["role"]))}): {a["bars"]} bars, {a["rhythms"]} bar rhythm{"s" if a["rhythms"] != 1 else ""}, '
+            f'the commonest ({a["rhythm"]}) in {a["rhythm_share"]:.0%} of them{chords}'
+            + (f'. By section: {by}' if by else '')
+            + '.'
+        )
     for m in v['melody_rhythm']:
         run = m['longest_run']
         rests = ', '.join(f'{s["section"]} {s["rests"]}' for s in m['sections'] if s['attacks'])
-        lines.append(f'Melody ({m["part"]}): of {m["attacks"]} attacks {m["syncopated_pct"]:g}% are syncopated (the next stronger '
-                     f'position of the bar passes before the next attack) and {m["pushes_pct"]:g}% push a downbeat or half-bar. '
-                     f'Longest stretch without a rest of half a beat: {run["seconds"]:g} s, bars {run["from_bar"]}-{run["to_bar"]}. '
-                     f'Rests by section: {rests}. {m["bar_rhythms"]} different bar rhythms.')
+        lines.append(
+            f'Melody ({m["part"]}): of {m["attacks"]} attacks {m["syncopated_pct"]:g}% are syncopated (the next stronger '
+            f'position of the bar passes before the next attack) and {m["pushes_pct"]:g}% push a downbeat or half-bar. '
+            f'Longest stretch without a rest of half a beat: {run["seconds"]:g} s, bars {run["from_bar"]}-{run["to_bar"]}. '
+            f'Rests by section: {rests}. {m["bar_rhythms"]} different bar rhythms.'
+        )
     lines += treatment_lines(v.get('treatment'))
     return '\n'.join(lines)
 
@@ -437,11 +591,22 @@ def treatment_lines(t):
     for r in t['parts']:
         fx3 = r.get('vst3_fx') or []
         used = ', '.join(i.split('.', 1)[1] for i in r['tools']) or ('' if fx3 else 'nothing beyond its level and pan')
-        plugged = (f'{" and " if used else ""}the VST3 effect{"s" if len(fx3) > 1 else ""} {", ".join(one_line(str(x)) for x in fx3)} '
-                   '(mix.vst3_fx, whose kinds are not read)') if fx3 else ''
-        lines.append(f'  {one_line(r["part"])} ({one_line(str(r["role"]))}): {used}' + (f' [{", ".join(r["kinds"])}]' if r['kinds'] else '')
-                     + plugged + (" and its Surge preset's own effects" if r.get('preset_effects') else '')
-                     + (" and its VST3 plugin's own effects, if its state has any" if r.get('plugin_effects') else '') + '.')
+        plugged = (
+            (
+                f'{" and " if used else ""}the VST3 effect{"s" if len(fx3) > 1 else ""} {", ".join(one_line(str(x)) for x in fx3)} '
+                '(mix.vst3_fx, whose kinds are not read)'
+            )
+            if fx3
+            else ''
+        )
+        lines.append(
+            f'  {one_line(r["part"])} ({one_line(str(r["role"]))}): {used}'
+            + (f' [{", ".join(r["kinds"])}]' if r['kinds'] else '')
+            + plugged
+            + (" and its Surge preset's own effects" if r.get('preset_effects') else '')
+            + (" and its VST3 plugin's own effects, if its state has any" if r.get('plugin_effects') else '')
+            + '.'
+        )
     # what the style's map documents, once for each role the piece has: an entry may concern one instrument of the role
     # (its context says which), so it is set beside the parts, not on each of them
     said, roles, lent = {}, [], {}
@@ -450,22 +615,35 @@ def treatment_lines(t):
             roles.append(r['role'])
             if r.get('borrowed_from'):
                 lent[r['role']] = r['borrowed_from']
-            said[r['role']] = '; '.join(f'{"little or no " if d.get("none") else ""}{d["kind"]}: {one_line(str(d.get("context") or ""))} ({d["how"]}, {", ".join([d["source"]] + d.get("also", []))})'
-                                        for d in r['documented'])
+            said[r['role']] = '; '.join(
+                f'{"little or no " if d.get("none") else ""}{d["kind"]}: {one_line(str(d.get("context") or ""))} ({d["how"]}, {", ".join([d["source"]] + d.get("also", []))})'
+                for d in r['documented']
+            )
     if said:
-        lines.append(f'What the map of {style} documents, by role' + (', or the map it borrows for the role' if lent else '')
-                     + f' (a kind, on what, how usual its source says it is; studio.py effects --role ROLE --style {style} lists the '
-                     'tools, these first):')
-        lines += [f'  {one_line(str(role))}' + (f' (the map of {one_line(str(lent[role]))}, borrowed)' if role in lent else '')
-                  + f': {said[role]}.' for role in roles]
+        lines.append(
+            f'What the map of {style} documents, by role'
+            + (', or the map it borrows for the role' if lent else '')
+            + f' (a kind, on what, how usual its source says it is; studio.py effects --role ROLE --style {style} lists the '
+            'tools, these first):'
+        )
+        lines += [
+            f'  {one_line(str(role))}'
+            + (f' (the map of {one_line(str(lent[role]))}, borrowed)' if role in lent else '')
+            + f': {said[role]}.'
+            for role in roles
+        ]
     stand = [(r['part'], i, plugins) for r in t['parts'] for i, plugins in (r.get('stand_ins') or {}).items()]
     if stand:
-        lines.append("The skill's own tools that stand in where Surge XT Effects is missing (each one's catalog entry names the plugin's): "
-                     + '; '.join(f'{one_line(p)} {i.split(".", 1)[1]} ({", ".join(plugins)})' for p, i, plugins in stand)
-                     + ". Where it is installed, processing.md (step 6's guide) prefers the plugin for a part's character.")
+        lines.append(
+            "The skill's own tools that stand in where Surge XT Effects is missing (each one's catalog entry names the plugin's): "
+            + '; '.join(f'{one_line(p)} {i.split(".", 1)[1]} ({", ".join(plugins)})' for p, i, plugins in stand)
+            + ". Where it is installed, processing.md (step 6's guide) prefers the plugin for a part's character."
+        )
     heavy = [r['part'] for r in t['parts'] if r['character_tools'] >= 3]
     if heavy:
-        lines.append(f'Parts with three tools or more that change their character (colour, modulation, lo-fi, noise, sound design): '
-                     f'{", ".join(one_line(x) for x in heavy)}. Each such tool on a part is heard against the others; check that '
-                     'each still earns its place.')
+        lines.append(
+            f'Parts with three tools or more that change their character (colour, modulation, lo-fi, noise, sound design): '
+            f'{", ".join(one_line(x) for x in heavy)}. Each such tool on a part is heard against the others; check that '
+            'each still earns its place.'
+        )
     return lines
